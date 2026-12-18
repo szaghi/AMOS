@@ -1,0 +1,39 @@
+# AMOS Comparator-sealed V1 verification gate: 3-D PEC Sphere Mie Scattering (`szaghi/AMOS#1` Step 4.1)
+
+[gate]
+id = "prism.mie_pec_sphere"
+title = "3-D Vector-Spherical-Harmonic Mie Plane-Wave Scattering on an Immersed PEC Sphere"
+tier_kind = "V1"
+application = "prism"
+expected_assertions = 2
+skin_cells = 2
+levelset_field = "phi"
+escape_hatches_forbidden = [
+  "CFL",
+  "PEC immersed-boundary tangential E = 0 condition",
+  "PML / outer radiation boundary thickness",
+  "tolerances and min_order",
+]
+scope_exclusions = [
+  "Certifies exterior 3-D Maxwell wave scattering around a stationary immersed PEC sphere against the exact Bohren-Huffman vector-spherical-harmonic Mie series.",
+  "Dispersive dielectric spheres and moving immersed conductors are outside this selected statement.",
+]
+
+[[assertions]]
+name = "mie_pec_dx_all_fluid_order"
+kind = "zone_order"
+zone = "all_fluid"
+field = "Dx"
+exact_oracle = "mie_pec_sphere_dx_t0"
+metric = "l2"
+min_order = 1.90
+last_pairs = 1
+
+[[assertions]]
+name = "mie_pec_dx_ib_skin_bound"
+kind = "zone_bound"
+zone = "ib_skin"
+field = "Dx"
+exact_oracle = "mie_pec_sphere_dx_t0"
+metric = "l2"
+max_error = 2.5e-2

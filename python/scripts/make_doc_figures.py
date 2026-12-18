@@ -43,6 +43,15 @@ from amos_vv.exact.compressible_bl import (  # noqa: E402
     eval_piecewise_clenshaw_python,
     solve_compressible_bl_bvp,
 )
+from amos_vv.exact.em_coils_mie import (  # noqa: E402
+    CAVITY_COIL_GAUSSIAN,
+    CAVITY_COIL_HOLLOW_TORUS,
+    EmExactParams,
+    circular_loop_ab_python,
+    mie_pec_phasor_python,
+    pec_cavity_coil_abj_python,
+    pec_cavity_coil_ewald_j_python,
+)
 from amos_vv.exact.tearing_chebyshev import (  # noqa: E402
     TEARING_CATALOG,
     solve_tearing_preset,
@@ -979,6 +988,163 @@ def generate_chapelier_tgv(out_dir: Path, check_only: bool = False) -> list[str]
     return written
 
 
+def _render_pec_cavity_coil_theme(theme: str) -> bytes:
+    """Render two-panel `pec-cavity-coil` figure (PEC cavity modal Green's coil + 3-D PEC Mie scattering)."""
+    pal = PALETTES[theme]
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_cav, ax_mie) = plt.subplots(1, 2, figsize=(11.6, 5.0), facecolor=pal["bg"])
+
+    # Left panel: PEC cavity midplane B_z(x, 0, 0) & J_y(x, 0, 0) + inset modal-vs-Ewald exponential decay
+    p_tor = EmExactParams(
+        lx=1.0,
+        ly=1.0,
+        lz=1.0,
+        cx=-0.5,
+        cy=-0.5,
+        cz=-0.5,
+        geom_a=0.14,
+        geom_b=0.13,
+        geom_c=0.14,
+        amp=1.0,
+        mu0_em=1.0,
+        mode_id=CAVITY_COIL_HOLLOW_TORUS,
+    )
+    p_gau = EmExactParams(
+        lx=1.0,
+        ly=1.0,
+        lz=1.0,
+        cx=-0.5,
+        cy=-0.5,
+        cz=-0.5,
+        geom_a=0.14,
+        geom_b=0.0,
+        geom_c=0.14,
+        amp=1.0,
+        mu0_em=1.0,
+        mode_id=CAVITY_COIL_GAUSSIAN,
+    )
+    xs = np.linspace(-0.5, 0.5, 201, dtype=np.float64)
+    bz_tor = np.empty_like(xs)
+    jy_tor = np.empty_like(xs)
+    bz_gau = np.empty_like(xs)
+    bz_loop = np.empty_like(xs)
+    p_loop = EmExactParams(geom_a=0.22, amp=1.0, mu0_em=1.0)
+    for i_x, xv in enumerate(xs):
+        _, bt, jt = pec_cavity_coil_abj_python(float(xv), 0.0, 0.0, p_tor)
+        _, bg, _ = pec_cavity_coil_abj_python(float(xv), 0.0, 0.0, p_gau)
+        _, bl = circular_loop_ab_python(float(xv), 0.0, 0.14, p_loop)
+        bz_tor[i_x] = bt[2]
+        jy_tor[i_x] = jt[1]
+        bz_gau[i_x] = bg[2]
+        bz_loop[i_x] = bl[2]
+
+    bz_scale = max(float(np.max(np.abs(bz_tor))), 1.0e-30)
+    jy_scale = max(float(np.max(np.abs(jy_tor))), 1.0e-30)
+    bl_scale = max(float(np.max(np.abs(bz_loop))), 1.0e-30)
+
+    ax_cav.set_facecolor(pal["panel"])
+    ax_cav.axhline(0.0, color=pal["grid"], lw=0.8, alpha=0.6)
+    ax_cav.plot(xs, bz_tor / bz_scale, color=pal["bulk"], lw=2.2, label=r"Hollow torus $B_z / B_{z,\max}$")
+    ax_cav.plot(xs, bz_gau / bz_scale, color=pal["seam"], lw=1.9, ls="--", label=r"Gaussian coil $B_z / B_{z,\max}$")
+    ax_cav.plot(xs, jy_tor / jy_scale, color=pal["ib"], lw=1.8, ls="-.", label=r"Hollow torus $J_y / J_{y,\max}$")
+    ax_cav.plot(
+        xs,
+        0.82 * (bz_loop / bl_scale),
+        color=pal["bc"],
+        lw=1.5,
+        ls=":",
+        label=r"Free-space loop $B_z(x, 0, \sigma)$",
+    )
+    ax_cav.set_xlim(-0.5, 0.5)
+    ax_cav.set_ylim(-1.18, 1.56)
+    ax_cav.set_xlabel(r"Midplane cavity coordinate $x / L_x$", color=pal["ink"])
+    ax_cav.set_ylabel("Normalized field & toroidal current", color=pal["ink"])
+    ax_cav.set_title("3-D Rectangular PEC-Cavity Modal Green's Coil", color=pal["ink"], fontsize=11)
+    ax_cav.tick_params(colors=pal["muted"])
+    ax_cav.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_cav.legend(loc="upper left", fontsize=7.8, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Inset in empty lower-right quadrant: modal truncation |J_modal(M) - J_Ewald| exponential decay
+    m_list = [4, 6, 8, 10, 12, 14, 16, 18, 20]
+    pt_chk = (-0.17, 0.11, 0.08)
+    j_ew = pec_cavity_coil_ewald_j_python(*pt_chk, p_tor)
+    j_errs = [
+        max(float(np.max(np.abs(pec_cavity_coil_abj_python(*pt_chk, p_tor, m_max=mv)[2] - j_ew))), 1.0e-16)
+        for mv in m_list
+    ]
+    ins = ax_cav.inset_axes([0.62, 0.08, 0.34, 0.28])
+    ins.set_facecolor(pal["bg"])
+    ins.semilogy(m_list, j_errs, marker="o", ms=3.6, lw=1.5, color=pal["ib"])
+    ins.set_title(r"$|\mathbf{J}_M - \mathbf{J}_{\mathrm{Ewald}}|_\infty$", color=pal["ink"], fontsize=7.9)
+    ins.set_xlabel(r"Modal cutoff $M$", color=pal["muted"], fontsize=7.2)
+    ins.tick_params(colors=pal["muted"], labelsize=6.8)
+    ins.grid(True, color=pal["grid"], alpha=0.25, lw=0.5)
+
+    # Right panel: 3-D PEC sphere bistatic radar cross-section sigma_bi / (pi R^2) in E-plane & H-plane
+    thetas_deg = np.linspace(0.0, 180.0, 181, dtype=np.float64)
+    thetas = np.deg2rad(thetas_deg)
+    r_far = 60.0
+    a_sph = 0.5
+    ax_mie.set_facecolor(pal["panel"])
+    styles = [
+        (1.0, pal["bc"], "Rayleigh/trans. $kR=1$"),
+        (2.5, pal["bulk"], "Resonant $kR=2.5$"),
+        (5.0, pal["ib"], "High-freq. $kR=5.0$"),
+    ]
+    for ka_val, col, lbl in styles:
+        pm = EmExactParams(geom_a=a_sph, omega_pe=ka_val / a_sph, c_light=1.0, amp=1.0)
+        rcs_e = np.empty_like(thetas)
+        rcs_h = np.empty_like(thetas)
+        for i_t, th in enumerate(thetas):
+            st_v = float(np.sin(th))
+            ct_v = float(np.cos(th))
+            _, _, es_e, _ = mie_pec_phasor_python(r_far * st_v, 0.0, r_far * ct_v, pm)
+            _, _, es_h, _ = mie_pec_phasor_python(0.0, r_far * st_v, r_far * ct_v, pm)
+            # Bistatic RCS normalized by geometric cross-section pi R^2: 4 (r / R)^2 |E_scat / E_0|^2
+            rcs_e[i_t] = 4.0 * ((r_far / a_sph) ** 2) * float(np.vdot(es_e, es_e).real)
+            rcs_h[i_t] = 4.0 * ((r_far / a_sph) ** 2) * float(np.vdot(es_h, es_h).real)
+        ax_mie.semilogy(thetas_deg, rcs_e, color=col, lw=2.0, ls="-", label=f"{lbl} (E-plane)")
+        ax_mie.semilogy(thetas_deg, rcs_h, color=col, lw=1.7, ls="--", label=f"{lbl} (H-plane)")
+
+    ax_mie.set_xlim(0.0, 180.0)
+    ax_mie.set_ylim(8.0e-3, 8.0e2)
+    ax_mie.set_xlabel(
+        r"Scattering polar angle $\theta$ [deg] ($0^\circ$ forward, $180^\circ$ backscatter)",
+        color=pal["ink"],
+    )
+    ax_mie.set_ylabel(r"Normalized bistatic RCS $\sigma_{\mathrm{bi}} / (\pi R^2)$", color=pal["ink"])
+    ax_mie.set_title("3-D PEC Sphere Mie Scattering (E-plane vs H-plane)", color=pal["ink"], fontsize=11)
+    ax_mie.tick_params(which="both", colors=pal["muted"])
+    ax_mie.grid(True, which="both", color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_mie.legend(loc="upper right", fontsize=7.6, ncol=2, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_pec_cavity_coil(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `pec-cavity-coil-light.png` and `pec-cavity-coil-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"pec-cavity-coil-{theme}.png"
+        png_bytes = _render_pec_cavity_coil_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
@@ -987,6 +1153,7 @@ FIGURES = {
     "becker-mhd": generate_becker_mhd,
     "mhd-tgv-budgets": generate_mhd_tgv_budgets,
     "chapelier-tgv": generate_chapelier_tgv,
+    "pec-cavity-coil": generate_pec_cavity_coil,
 }
 
 

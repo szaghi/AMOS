@@ -83,6 +83,7 @@ export default withMermaid({
           { text: 'Becker Shock & Tearing MHD', link: '/verification/becker-tearing-mhd' },
           { text: '3D Spectral MHD Companion', link: '/verification/spectral-mhd-companion' },
           { text: 'Chapelier Compressible TGV', link: '/verification/compressible-tgv-vault' },
+          { text: 'PRISM EM Coils & PEC Mie', link: '/verification/prism-em-exact' },
         ],
       },
       {

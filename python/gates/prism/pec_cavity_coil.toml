@@ -1,0 +1,38 @@
+# AMOS Comparator-sealed V1 verification gate: 3-D rectangular PEC-cavity Green's coil (`szaghi/AMOS#1` Step 4.1)
+
+[gate]
+id = "prism.pec_cavity_coil"
+title = "3-D Rectangular PEC-Cavity Modal Green's Volumetric Toroidal Coil Magnetostatic Solve"
+tier_kind = "V1"
+application = "prism"
+expected_assertions = 2
+skin_cells = 2
+levelset_field = ""
+escape_hatches_forbidden = [
+  "PEC boundary closure (grounded n x A = 0, n . B = 0)",
+  "coil Gaussian width sigma and hollow-ring scale",
+  "tolerances and min_order",
+]
+scope_exclusions = [
+  "Certifies 3-D magnetostatic elliptic / split-DC coil initialization (-laplacian A = mu_0 J, B = curl A) inside a grounded rectangular PEC cavity.",
+  "Time-dependent AC radiative coil excitation and plasma back-reaction currents are outside this static elliptic gate (see prism.fresnel_plasma_slab and prism.pic_quiet_whistler_weibel).",
+]
+
+[[assertions]]
+name = "pec_cavity_bz_bulk_order"
+kind = "zone_order"
+zone = "bulk"
+field = "Bz"
+exact_oracle = "pec_cavity_coil_bz"
+metric = "l2"
+min_order = 3.80
+last_pairs = 1
+
+[[assertions]]
+name = "pec_cavity_bz_finest_bound"
+kind = "zone_bound"
+zone = "all_fluid"
+field = "Bz"
+exact_oracle = "pec_cavity_coil_bz"
+metric = "l2"
+max_error = 5.0e-3

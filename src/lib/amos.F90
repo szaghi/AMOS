@@ -70,6 +70,14 @@ use amos_ode_mhd,         only : AMOS_ODE_MHD_N_MODES, AMOS_ODE_MHD_N_PANELS, AM
                                  amos_ode_mhd_shock_jumps, amos_ode_mhd_tearing_eq_source, &
                                  amos_ode_mhd_primitive, amos_ode_mhd_state, &
                                  amos_ode_mhd_cell_avg
+use amos_em_exact,        only : AMOS_CAVITY_COIL_GAUSSIAN, AMOS_CAVITY_COIL_HOLLOW_TORUS, &
+                                 AMOS_CAVITY_COIL_COMPACT_C5, &
+                                 AMOS_PEC_CAVITY_M_MAX, AMOS_MIE_MAX_N, &
+                                 amos_em_frame_3d, amos_ellipke, &
+                                 amos_em_circular_loop_ab, amos_em_circular_loop_cell_avg, &
+                                 amos_em_pec_cavity_coil_abj, amos_em_pec_cavity_coil_ewald_j, &
+                                 amos_em_pec_cavity_coil_state, amos_em_pec_cavity_coil_cell_avg, &
+                                 amos_spherical_bessel_jy, amos_em_mie_pec_phasor, amos_em_mie_pec_state
 implicit none
 private
 
@@ -127,4 +135,11 @@ public :: AMOS_MHD_TEARING_S100_K0P5, AMOS_MHD_TEARING_S200_K0P5, AMOS_MHD_TEARI
 public :: amos_ode_mhd_frame, amos_ode_mhd_metadata
 public :: amos_ode_mhd_shock_jumps, amos_ode_mhd_tearing_eq_source
 public :: amos_ode_mhd_primitive, amos_ode_mhd_state, amos_ode_mhd_cell_avg
+public :: AMOS_CAVITY_COIL_GAUSSIAN, AMOS_CAVITY_COIL_HOLLOW_TORUS, AMOS_CAVITY_COIL_COMPACT_C5
+public :: AMOS_PEC_CAVITY_M_MAX, AMOS_MIE_MAX_N
+public :: amos_em_frame_3d, amos_ellipke
+public :: amos_em_circular_loop_ab, amos_em_circular_loop_cell_avg
+public :: amos_em_pec_cavity_coil_abj, amos_em_pec_cavity_coil_ewald_j
+public :: amos_em_pec_cavity_coil_state, amos_em_pec_cavity_coil_cell_avg
+public :: amos_spherical_bessel_jy, amos_em_mie_pec_phasor, amos_em_mie_pec_state
 endmodule amos

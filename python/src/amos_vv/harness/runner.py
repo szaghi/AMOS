@@ -81,6 +81,29 @@ def _resolve_exact_oracle(
             return flat.reshape(xx.shape)
 
         return _becker_bt
+    if oracle_spec == "pec_cavity_coil_bz":
+        from amos_vv.exact.em_coils_mie import EmExactParams, pec_cavity_coil_abj_python
+
+        def _pec_bz(xx: np.ndarray, yy: np.ndarray, zz: np.ndarray) -> np.ndarray:
+            p = EmExactParams(geom_a=0.15, geom_b=0.12, geom_c=0.15)
+            out = np.empty_like(xx, dtype=np.float64)
+            for idx in np.ndindex(xx.shape):
+                _, b_vec, _ = pec_cavity_coil_abj_python(float(xx[idx]), float(yy[idx]), float(zz[idx]), p)
+                out[idx] = b_vec[2]
+            return out
+
+        return _pec_bz
+    if oracle_spec == "mie_pec_sphere_dx_t0":
+        from amos_vv.exact.em_coils_mie import EmExactParams, mie_pec_state_python
+
+        def _mie_dx(xx: np.ndarray, yy: np.ndarray, zz: np.ndarray) -> np.ndarray:
+            p = EmExactParams(geom_a=0.35, omega_pe=4.0, c_light=1.0, eps0=1.0, amp=1.0)
+            out = np.empty_like(xx, dtype=np.float64)
+            for idx in np.ndindex(xx.shape):
+                out[idx] = mie_pec_state_python(float(xx[idx]), float(yy[idx]), float(zz[idx]), 0.0, p)[0]
+            return out
+
+        return _mie_dx
     return oracle_spec
 
 
