@@ -30,3 +30,13 @@ library = true
 name = "amos_test_kinds"
 source-dir = "src/tests"
 main = "amos_test_kinds.F90"
+
+[[test]]
+name = "amos_test_clenshaw"
+source-dir = "src/tests"
+main = "amos_test_clenshaw.F90"
+
+[[test]]
+name = "amos_test_device_core"
+source-dir = "src/tests"
+main = "amos_test_device_core.F90"

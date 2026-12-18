@@ -2,12 +2,49 @@
 module amos
 !< AMOS, Analytical, Manufactured and Orthogonal Solutions: the library's entry point.
 !<
-!< Seed of the repository: it re-exports the working kinds, so a client needs `use amos` only. The analytical fields,
-!< symbolic manufactured sources, level-set surfaces and Clenshaw-projected ODE/BVP truths for ADAM (FLUME and PRISM)
-!< are added behind this module, each as a `pure`, device-callable kernel.
-use penf, only : I4P, I8P, R4P, R8P
+!< Single entry module for Fortran clients (`use amos`): re-exports PENF integer/real kinds, the working real kind
+!< `R_P`, conservative state-vector indices, the POD `amos_params_t` contract, piecewise Chebyshev Clenshaw 1-D/radial
+!< evaluators, and 4-point Gauss-Legendre 1-D/2-D/3-D cell-average quadrature kernels.
+use penf,                 only : I4P, I8P, R4P, R8P
 use amos_kind_parameters, only : R_P
+use amos_parameters,      only : AMOS_PI, AMOS_TWO_PI, AMOS_HALF_PI, AMOS_SQRT2, AMOS_SQRT3, &
+                                 AMOS_GL4_X_OUTER, AMOS_GL4_X_INNER, AMOS_GL4_W_OUTER, AMOS_GL4_W_INNER, &
+                                 AMOS_GL4_NODES, AMOS_GL4_WEIGHTS, &
+                                 AMOS_IQ_R, AMOS_IQ_RU, AMOS_IQ_RV, AMOS_IQ_RW, AMOS_IQ_RE, &
+                                 AMOS_IQ_BX, AMOS_IQ_BY, AMOS_IQ_BZ, AMOS_IQ_PSI, &
+                                 AMOS_NV_NS, AMOS_NV_MHD, AMOS_NV_MHD_GLM, &
+                                 AMOS_IM_DX, AMOS_IM_DY, AMOS_IM_DZ, AMOS_IM_BX, AMOS_IM_BY, AMOS_IM_BZ, &
+                                 AMOS_NV_MAXWELL, &
+                                 AMOS_VISC_CONSTANT, AMOS_VISC_SUTHERLAND, AMOS_VISC_POWER, &
+                                 AMOS_WALL_ISOTHERMAL, AMOS_WALL_ADIABATIC, &
+                                 amos_params_t, amos_default_params
+use amos_clenshaw,        only : amos_clenshaw_eval_unit, amos_clenshaw_eval_d1_unit, &
+                                 amos_clenshaw_find_panel, &
+                                 amos_clenshaw_eval_piecewise, amos_clenshaw_eval_d1_piecewise, &
+                                 amos_clenshaw_eval_radial, amos_project_axis_3d, &
+                                 amos_gl4_point, amos_gl4_weight, &
+                                 amos_gl4_reduce_1d, amos_gl4_reduce_2d, amos_gl4_reduce_3d, &
+                                 amos_clenshaw_cell_avg_1d, amos_clenshaw_cell_avg_2d_oriented, &
+                                 amos_clenshaw_cell_avg_3d_oriented
 implicit none
 private
+
 public :: I4P, I8P, R4P, R8P, R_P
+public :: AMOS_PI, AMOS_TWO_PI, AMOS_HALF_PI, AMOS_SQRT2, AMOS_SQRT3
+public :: AMOS_GL4_X_OUTER, AMOS_GL4_X_INNER, AMOS_GL4_W_OUTER, AMOS_GL4_W_INNER
+public :: AMOS_GL4_NODES, AMOS_GL4_WEIGHTS
+public :: AMOS_IQ_R, AMOS_IQ_RU, AMOS_IQ_RV, AMOS_IQ_RW, AMOS_IQ_RE
+public :: AMOS_IQ_BX, AMOS_IQ_BY, AMOS_IQ_BZ, AMOS_IQ_PSI
+public :: AMOS_NV_NS, AMOS_NV_MHD, AMOS_NV_MHD_GLM
+public :: AMOS_IM_DX, AMOS_IM_DY, AMOS_IM_DZ, AMOS_IM_BX, AMOS_IM_BY, AMOS_IM_BZ, AMOS_NV_MAXWELL
+public :: AMOS_VISC_CONSTANT, AMOS_VISC_SUTHERLAND, AMOS_VISC_POWER
+public :: AMOS_WALL_ISOTHERMAL, AMOS_WALL_ADIABATIC
+public :: amos_params_t, amos_default_params
+public :: amos_clenshaw_eval_unit, amos_clenshaw_eval_d1_unit
+public :: amos_clenshaw_find_panel
+public :: amos_clenshaw_eval_piecewise, amos_clenshaw_eval_d1_piecewise
+public :: amos_clenshaw_eval_radial, amos_project_axis_3d
+public :: amos_gl4_point, amos_gl4_weight
+public :: amos_gl4_reduce_1d, amos_gl4_reduce_2d, amos_gl4_reduce_3d
+public :: amos_clenshaw_cell_avg_1d, amos_clenshaw_cell_avg_2d_oriented, amos_clenshaw_cell_avg_3d_oriented
 endmodule amos

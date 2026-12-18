@@ -64,6 +64,12 @@ export default withMermaid({
         ],
       },
       {
+        text: 'Reference',
+        items: [
+          { text: 'Clenshaw & Gauss-4', link: '/reference/clenshaw' },
+        ],
+      },
+      {
         text: 'Project',
         items: [
           { text: 'Contributing', link: '/guide/contributing' },
