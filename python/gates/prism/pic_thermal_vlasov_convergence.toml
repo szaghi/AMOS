@@ -1,0 +1,58 @@
+# Canonical V2 orthogonal cross-solver verification gate against 1D3V Fourier-Hermite continuum Vlasov-Maxwell (`szaghi/AMOS#1` Step 4.4)
+
+[gate]
+id = "prism.pic_thermal_vlasov_convergence"
+title = "1D3V Continuum Fourier-Hermite Vlasov-Maxwell Orthogonal Gate (Landau, Warm Whistler & Thermal Weibel Saturation)"
+tier_kind = "V2"
+application = "prism"
+expected_assertions = 4
+skin_cells = 2
+levelset_field = ""
+scope_exclusions = [
+  "Verified against the noiseless 2/3-dealiased strict-FP64 1D3V asymmetrically weighted Fourier-Hermite continuum Vlasov-Maxwell companion ((N_x, N_H) = (64, 48) vs (128, 72) certified to U_ref <= 1e-4 and Fried-Conte Z(zeta) rates to <= 5e-5) for O(N_p^{-1/2}) macro-particle convergence of PRISM RK-PIC.",
+  "Relativistic Lorentz gamma factors, binary Coulomb-collision operators, and 3D3V secondary kink saturation of Weibel filaments are outside this non-relativistic 1D3V collisionless Vlasov-Maxwell statement.",
+]
+escape_hatches_forbidden = [
+  "CFL and SELAH RK stage count",
+  "macro-particle count N_p and B-spline shape order",
+  "tolerances and u_ref",
+  "thermal speeds v_th_par and v_th_perp",
+]
+
+[[assertions]]
+name = "weibel_peak_magnetic_energy_vs_continuum"
+kind = "vault_observable"
+vault_pack = "orthogonal/vlasov_landau_weibel"
+dataset = "weibel_peak_b_energy"
+field = "weibel_peak_b_obs"
+reduction = "mean"
+tolerance = 5.0e-3
+u_ref = 1.0e-4
+
+[[assertions]]
+name = "landau_damping_rate_vs_continuum"
+kind = "vault_observable"
+vault_pack = "orthogonal/vlasov_landau_weibel"
+dataset = "landau_gamma_abs"
+field = "landau_gamma_obs"
+reduction = "mean"
+tolerance = 2.0e-3
+u_ref = 5.0e-5
+
+[[assertions]]
+name = "warm_whistler_damping_rate_vs_continuum"
+kind = "vault_observable"
+vault_pack = "orthogonal/vlasov_landau_weibel"
+dataset = "whistler_gamma_abs"
+field = "whistler_gamma_obs"
+reduction = "mean"
+tolerance = 2.0e-3
+u_ref = 5.0e-5
+
+[[assertions]]
+name = "vlasov_maxwell_total_energy_conservation"
+kind = "history_drift"
+history_suffix = "_history.dat"
+column = "total_vm_energy"
+max_drift = 1.0e-5
+ref_scale = 1.0

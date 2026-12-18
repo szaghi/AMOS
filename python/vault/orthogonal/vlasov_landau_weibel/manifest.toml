@@ -1,0 +1,52 @@
+[pack]
+id = "vlasov_landau_weibel"
+category = "orthogonal"
+title = "1D3V Asymmetrically Weighted Fourier-Hermite Vlasov-Maxwell Pack ((64,48) vs (128,72))"
+generator = "amos_vv.spectral.vlasov1d3v"
+llm_wiki = "plasma-propulsion-simulation/methods/vlasov-maxwell-continuum"
+u_ref = 3.8136854599332485e-06
+max_size_kb = 250.0
+sha256_h5 = "6b121472983b3acb1c48e532871e9e64b6d5fe6c34966469e7a33b7127ed07a6"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "landau/time"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "warm_whistler/time"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "thermal_weibel/time"
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "thermal_weibel/total_energy"
+min_value = 0.001
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "thermal_weibel/anisotropy_ratio"
+min_value = 1.0
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "landau/time"
+total_energy = "landau/total_energy"
+dissipation_rate = "landau/dissipation_rate"
+tolerance = 1e-11
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "warm_whistler/time"
+total_energy = "warm_whistler/total_energy"
+dissipation_rate = "warm_whistler/dissipation_rate"
+tolerance = 1e-11
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "thermal_weibel/time"
+total_energy = "thermal_weibel/total_energy"
+dissipation_rate = "thermal_weibel/dissipation_rate"
+tolerance = 1e-11

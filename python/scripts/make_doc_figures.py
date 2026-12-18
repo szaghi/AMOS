@@ -1462,6 +1462,197 @@ def generate_pic_whistler(out_dir: Path, check_only: bool = False) -> list[str]:
     return written
 
 
+def _render_vlasov_weibel_theme(theme: str) -> bytes:
+    """Render two-panel `vlasov-weibel` figure from certified `(64, 48)` vs `(128, 72)` 1D3V Vlasov-Maxwell pack."""
+    pal = PALETTES[theme]
+    pack_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "vlasov_landau_weibel" / "data.h5"
+
+    with h5py.File(pack_h5, "r") as h5:
+        t_lan = np.asarray(h5["landau/time"][()], dtype=np.float64)
+        ez_lan = np.asarray(h5["landau/mode_ez_amp"][()], dtype=np.float64)
+        ue_lan_c = np.asarray(h5["landau/coarse_electric_energy"][()], dtype=np.float64)
+        lan_sum = np.asarray(h5["landau/dispersion_summary"][()], dtype=np.float64)
+
+        t_whi = np.asarray(h5["warm_whistler/time"][()], dtype=np.float64)
+        br_whi = np.asarray(h5["warm_whistler/mode_br_amp"][()], dtype=np.float64)
+        br_whi_c = np.asarray(h5["warm_whistler/coarse_mode_br_amp"][()], dtype=np.float64)
+        whi_sum = np.asarray(h5["warm_whistler/dispersion_summary"][()], dtype=np.float64)
+
+        t_wei = np.asarray(h5["thermal_weibel/time"][()], dtype=np.float64)
+        by_wei = np.asarray(h5["thermal_weibel/mode_by_amp"][()], dtype=np.float64)
+        ub_wei = np.asarray(h5["thermal_weibel/magnetic_energy"][()], dtype=np.float64)
+        ub_wei_c = np.asarray(h5["thermal_weibel/coarse_magnetic_energy"][()], dtype=np.float64)
+        an_wei = np.asarray(h5["thermal_weibel/anisotropy_ratio"][()], dtype=np.float64)
+        an_wei_c = np.asarray(h5["thermal_weibel/coarse_anisotropy_ratio"][()], dtype=np.float64)
+        etot_wei = np.asarray(h5["thermal_weibel/total_energy"][()], dtype=np.float64)
+        wei_sum = np.asarray(h5["thermal_weibel/dispersion_summary"][()], dtype=np.float64)
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_lin, ax_sat) = plt.subplots(1, 2, figsize=(11.6, 5.0), facecolor=pal["bg"])
+
+    # Left panel: 4+ e-foldings of Landau damping, warm Whistler damping, and thermal Weibel growth vs Fried-Conte
+    ax_lin.set_facecolor(pal["panel"])
+    gam_lan_fc = float(lan_sum[1])
+    gam_whi_fc = float(whi_sum[1])
+    gam_wei_fc = float(wei_sum[0])
+
+    ax_lin.semilogy(
+        t_lan,
+        np.maximum(ez_lan / max(float(ez_lan[0]), 1.0e-30), 1.0e-6),
+        color=pal["bulk"],
+        lw=1.7,
+        alpha=0.92,
+        label="1D3V Landau $|E_{z,k_1}|$ (128x72)",
+    )
+    t_l_ref = np.linspace(3.0, 19.0, 80, dtype=np.float64)
+    idx_l0 = int(np.argmin(np.abs(t_lan - 3.0)))
+    env_l0 = max(float(np.max(ez_lan[max(0, idx_l0 - 3) : idx_l0 + 4])) / max(float(ez_lan[0]), 1.0e-30), 1.0e-4)
+    ax_lin.semilogy(
+        t_l_ref,
+        env_l0 * np.exp(gam_lan_fc * (t_l_ref - float(t_lan[idx_l0]))),
+        color=pal["ink"],
+        lw=1.6,
+        ls="--",
+        label=rf"Fried-Conte $\gamma_L = {gam_lan_fc:.4f}$",
+    )
+
+    ax_lin.semilogy(
+        t_whi,
+        br_whi / max(float(br_whi[0]), 1.0e-30),
+        color=pal["seam"],
+        lw=2.1,
+        label="1D3V Warm Whistler $|B_{R,k_1}|$ (128x72)",
+    )
+    ax_lin.semilogy(
+        t_whi[::10],
+        br_whi_c[::10] / max(float(br_whi_c[0]), 1.0e-30),
+        color=pal["seam"],
+        lw=0.0,
+        marker="s",
+        ms=4.0,
+        label="Warm Whistler coarse (64x48)",
+    )
+    t_w_ref = np.linspace(13.5, 31.8, 80, dtype=np.float64)
+    idx_w0 = int(np.argmin(np.abs(t_whi - 13.5)))
+    ax_lin.semilogy(
+        t_w_ref,
+        (float(br_whi[idx_w0]) / max(float(br_whi[0]), 1.0e-30))
+        * np.exp(gam_whi_fc * (t_w_ref - float(t_whi[idx_w0]))),
+        color=pal["bc"],
+        lw=1.6,
+        ls=":",
+        label=rf"Fried-Conte $\gamma_W = +{gam_whi_fc:.4f}$",
+    )
+
+    ax_lin.semilogy(
+        t_wei,
+        by_wei / max(float(by_wei[0]), 1.0e-30),
+        color=pal["ib"],
+        lw=2.1,
+        label="1D3V Thermal Weibel $|B_{y,k_1}|$ (128x72)",
+    )
+    t_b_ref = np.linspace(5.0, 30.2, 80, dtype=np.float64)
+    idx_b0 = int(np.argmin(np.abs(t_wei - 5.0)))
+    ax_lin.semilogy(
+        t_b_ref,
+        (float(by_wei[idx_b0]) / max(float(by_wei[0]), 1.0e-30))
+        * np.exp(gam_wei_fc * (t_b_ref - float(t_wei[idx_b0]))),
+        color=pal["ink"],
+        lw=1.6,
+        ls="-.",
+        label=rf"Fried-Conte $\gamma_{{Tb}} = +{gam_wei_fc:.4f}$",
+    )
+    _ = ue_lan_c
+    ax_lin.set_xlim(0.0, 52.5)
+    ax_lin.set_ylim(2.0e-4, 4.0e3)
+    ax_lin.set_xlabel(r"Normalized time $\omega_{pe} t$", color=pal["ink"])
+    ax_lin.set_ylabel("Normalized fundamental Fourier amplitude", color=pal["ink"])
+    ax_lin.set_title("1D3V Fourier-Hermite vs Exact Fried-Conte Rates", color=pal["ink"], fontsize=10.8)
+    ax_lin.tick_params(colors=pal["muted"])
+    ax_lin.grid(True, which="both", color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_lin.legend(loc="lower right", fontsize=7.3, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Right panel: Thermal Weibel nonlinear magnetic saturation, anisotropy isotropization & energy conservation
+    ax_sat.set_facecolor(pal["panel"])
+    ub_scale = max(float(np.max(ub_wei)), 1.0e-30)
+    an_scale = max(float(an_wei[0]), 1.0)
+    ax_sat.plot(
+        t_wei,
+        ub_wei / ub_scale,
+        color=pal["ib"],
+        lw=2.2,
+        label=r"Magnetic energy $U_B(t) / U_{B,\max}$ (128x72)",
+    )
+    ax_sat.plot(
+        t_wei[::10],
+        ub_wei_c[::10] / ub_scale,
+        color=pal["ib"],
+        lw=0.0,
+        marker="o",
+        ms=4.2,
+        label=r"Magnetic energy coarse (64x48)",
+    )
+    ax_sat.plot(
+        t_wei,
+        an_wei / an_scale,
+        color=pal["bulk"],
+        lw=2.1,
+        label=r"Anisotropy $(T_\perp / T_\parallel) / A_0$ (128x72)",
+    )
+    ax_sat.plot(
+        t_wei[::10],
+        an_wei_c[::10] / an_scale,
+        color=pal["seam"],
+        lw=0.0,
+        marker="s",
+        ms=4.0,
+        label=r"Anisotropy coarse (64x48)",
+    )
+    e_rel = np.abs(etot_wei - etot_wei[0]) / max(abs(float(etot_wei[0])), 1.0e-30)
+    ax_sat.plot(
+        t_wei,
+        np.zeros_like(t_wei) + float(np.max(e_rel)),
+        color=pal["bc"],
+        lw=1.6,
+        ls="--",
+        label=rf"Max $|\Delta E_{{\mathrm{{tot}}}}| / E_0 = {float(np.max(e_rel)):.2e}$",
+    )
+    ax_sat.set_xlim(0.0, float(t_wei[-1]))
+    ax_sat.set_ylim(-0.05, 1.18)
+    ax_sat.set_xlabel(r"Normalized time $\omega_{pe} t$", color=pal["ink"])
+    ax_sat.set_ylabel("Normalized saturation & anisotropy observables", color=pal["ink"])
+    ax_sat.set_title("Thermal Weibel Nonlinear Saturation & Energy Balance", color=pal["ink"], fontsize=10.8)
+    ax_sat.tick_params(colors=pal["muted"])
+    ax_sat.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_sat.legend(loc="center left", fontsize=7.5, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_vlasov_weibel(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `vlasov-weibel-light.png` and `vlasov-weibel-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"vlasov-weibel-{theme}.png"
+        png_bytes = _render_vlasov_weibel_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
@@ -1473,6 +1664,7 @@ FIGURES = {
     "pec-cavity-coil": generate_pec_cavity_coil,
     "fresnel-slab": generate_fresnel_slab,
     "pic-whistler": generate_pic_whistler,
+    "vlasov-weibel": generate_vlasov_weibel,
 }
 
 

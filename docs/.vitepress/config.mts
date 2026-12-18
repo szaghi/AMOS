@@ -86,6 +86,7 @@ export default withMermaid({
           { text: 'PRISM EM Coils & PEC Mie', link: '/verification/prism-em-exact' },
           { text: 'Cold-Plasma Fresnel Slab', link: '/verification/fresnel-plasma-slab' },
           { text: 'Quiet-Start Cold PIC Oracles', link: '/verification/pic-quiet-oracles' },
+          { text: '1D3V Continuum Vlasov Companion', link: '/verification/continuum-vlasov-companion' },
         ],
       },
       {
