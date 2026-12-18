@@ -15,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Circle, Patch, Rectangle
+from numpy.polynomial.legendre import leggauss
 from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +26,12 @@ if str(PY_SRC) not in sys.path:
 from amos_vv.adam_io.octree import AdamRun  # noqa: E402
 from amos_vv.adam_io.synthetic import build_synthetic_2level_octree_64, write_synthetic_adam_run  # noqa: E402
 from amos_vv.adam_io.zones import classify_snapshot_zones  # noqa: E402
+from amos_vv.codegen.mms_ns_ib import (  # noqa: E402
+    VISC_SUTHERLAND,
+    WALL_ISOTHERMAL,
+    NsIbParams,
+    exact_sphere_loads_python,
+)
 from amos_vv.observables.norms import (  # noqa: E402
     _analytic_field,
     _planted_field_generator,
@@ -236,8 +243,139 @@ def generate_zone_masks(out_dir: Path, check_only: bool = False) -> list[str]:
     return written
 
 
+def _render_mms_ns_sphere_theme(theme: str) -> bytes:
+    """Render two-panel `mms-ns-sphere` wall-BC and closed-form load quadrature verification figure."""
+    pal = PALETTES[theme]
+    r_rad = 0.5
+    tw = 1.25
+    amp = 0.15
+    xs = np.linspace(0.0, 1.8, 361, dtype=np.float64)
+    tx = xs / r_rad
+    r2 = tx * tx
+    phi = r2 - 1.0
+    env = 1.0 / (1.0 + 0.5 * r2)
+    u_prof = phi * (env * env)
+    t_core = 1.0 + 0.3 * tx
+    t_iso = tw + amp * phi * (env * env) * t_core
+    t_adi = tw + amp * (phi * phi) * (env**3) * t_core
+
+    p_cfg = NsIbParams(
+        geom_a=r_rad,
+        geom_b=r_rad,
+        geom_c=r_rad,
+        t_wall=tw,
+        amp=amp,
+        zeta_bulk=3.0e-3,
+        visc_law=VISC_SUTHERLAND,
+        wall_bc=WALL_ISOTHERMAL,
+    )
+    cdp_ex, cdv_ex, nu_ex = exact_sphere_loads_python(0.0, p_cfg)
+    tr_w = tw / p_cfg.t_ref
+    mu_w = p_cfg.mu0_visc * (tr_w**1.5) * ((p_cfg.t_ref + p_cfg.s_suth) / (tw + p_cfg.s_suth))
+
+    n_mus = [1, 2, 3, 4, 6, 8]
+    err_cdp: list[float] = []
+    err_cdv: list[float] = []
+    err_nu: list[float] = []
+    for n_m in n_mus:
+        n_p = 2 * n_m
+        mu_n, mu_w_leg = leggauss(n_m)
+        ph_xi, ph_w_u = leggauss(n_p)
+        ph_n = np.pi * (ph_xi + 1.0)
+        ph_w_leg = np.pi * ph_w_u
+        f_px = 0.0
+        f_vx = 0.0
+        q_int = 0.0
+        for mv, wm in zip(mu_n, mu_w_leg, strict=True):
+            sth = float(np.sqrt(max(0.0, 1.0 - mv * mv)))
+            for pv, wp in zip(ph_n, ph_w_leg, strict=True):
+                nx = sth * float(np.cos(pv))
+                ny = sth * float(np.sin(pv))
+                nz = float(mv)
+                ds = (r_rad * r_rad) * float(wm) * float(wp)
+                rho_s = 1.0 + amp * (2.0 / 3.0) * (-0.6 * nx + 0.25 * ny - 0.2 * nz)
+                p_s = rho_s * p_cfg.r_gas * tw
+                psi_x = (4.0 / 9.0) * (1.0 + 0.25 * ny - 0.2 * nz)
+                psi_y = amp * (4.0 / 9.0) * (0.5 * nx + (1.0 / 3.0) * nz)
+                psi_z = amp * (4.0 / 9.0) * (-(1.0 / 3.0) * nx + 0.25 * ny)
+                psi_dot = psi_x * nx + psi_y * ny + psi_z * nz
+                gn = 2.0 / r_rad
+                tau_nx = gn * (mu_w * psi_x + ((1.0 / 3.0) * mu_w + p_cfg.zeta_bulk) * psi_dot * nx)
+                dtn = gn * amp * (4.0 / 9.0) * (1.0 + 0.3 * nx - 0.2 * ny)
+                f_px += (-p_s * nx) * ds
+                f_vx += tau_nx * ds
+                q_int += dtn * ds
+        cdp_q = f_px / (0.5 * np.pi * r_rad * r_rad)
+        cdv_q = f_vx / (0.5 * np.pi * r_rad * r_rad)
+        nu_q = q_int / (2.0 * np.pi * r_rad * tw)
+        err_cdp.append(max(abs(cdp_q - cdp_ex), 1.0e-16))
+        err_cdv.append(max(abs(cdv_q - cdv_ex), 1.0e-16))
+        err_nu.append(max(abs(nu_q - nu_ex), 1.0e-16))
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_prof, ax_quad) = plt.subplots(1, 2, figsize=(11.4, 4.8), facecolor=pal["bg"])
+
+    ax_prof.set_facecolor(pal["panel"])
+    ax_prof.axvspan(0.0, r_rad, color=pal["solid"], alpha=0.55, label="solid interior (phi < 0)")
+    ax_prof.axvline(r_rad, color=pal["ink"], linestyle="--", linewidth=1.3, label="wall phi = 0 (r = R)")
+    ax_prof.plot(xs, u_prof, "-", color=pal["bulk"], linewidth=2.1, label="u(x, 0, 0) (no-slip u(R) = 0)")
+    ax_prof.plot(xs, t_iso - tw, "-", color=pal["ib"], linewidth=2.0, label="T_iso - T_w (phi, dT/dn != 0)")
+    ax_prof.plot(xs, t_adi - tw, "-.", color=pal["seam"], linewidth=2.1, label="T_adi - T_w (phi^2, dT/dn = 0)")
+    ax_prof.axhline(0.0, color=pal["grid"], linestyle=":", linewidth=0.9)
+    ax_prof.set_xlim(0.0, 1.8)
+    ax_prof.set_title("Ray Profiles Across Immersed Wall phi = 0", color=pal["ink"], fontsize=11, pad=10)
+    ax_prof.set_xlabel("Radial coordinate x (R = 0.5)", color=pal["ink"], fontsize=10)
+    ax_prof.set_ylabel("Field amplitude", color=pal["ink"], fontsize=10)
+    ax_prof.grid(True, color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_prof.tick_params(colors=pal["muted"], labelsize=8.5)
+    leg_l = ax_prof.legend(
+        loc="lower right", fontsize=7.9, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_l.get_frame().set_alpha(0.94)
+
+    ax_quad.set_facecolor(pal["panel"])
+    ax_quad.semilogy(n_mus, err_cdp, "o-", color=pal["bulk"], linewidth=2.0, markersize=6.0, label="|C_dp - exact|")
+    ax_quad.semilogy(n_mus, err_cdv, "s-", color=pal["seam"], linewidth=2.0, markersize=6.0, label="|C_dv - exact|")
+    ax_quad.semilogy(n_mus, err_nu, "^--", color=pal["ib"], linewidth=2.0, markersize=6.0, label="|Nu - exact|")
+    ax_quad.set_xticks(n_mus)
+    ax_quad.set_xticklabels([f"{m}x{2 * m}" for m in n_mus])
+    ax_quad.set_ylim(5.0e-17, 1.0e0)
+    ax_quad.grid(True, which="both", color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_quad.set_title("S^2 Gauss-Legendre Quadrature vs Closed-Form Loads", color=pal["ink"], fontsize=11, pad=10)
+    ax_quad.set_xlabel("Surface quadrature order N_mu x N_phi", color=pal["ink"], fontsize=10)
+    ax_quad.set_ylabel("Absolute error vs exact rational formula", color=pal["ink"], fontsize=10)
+    ax_quad.tick_params(which="both", colors=pal["muted"], labelsize=8.5)
+    leg_r = ax_quad.legend(
+        loc="upper right", fontsize=8.3, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_r.get_frame().set_alpha(0.94)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_mms_ns_sphere(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `mms-ns-sphere-light.png` and `mms-ns-sphere-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"mms-ns-sphere-{theme}.png"
+        png_bytes = _render_mms_ns_sphere_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
+    "mms-ns-sphere": generate_mms_ns_sphere,
 }
 
 

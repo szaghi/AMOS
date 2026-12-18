@@ -26,7 +26,7 @@ from amos_vv.codegen.mms_ns_periodic import (
     NsPeriodicParams,
     eval_mms_ns_periodic_mpmath,
 )
-from amos_vv.codegen.registry import check_or_write_all
+from amos_vv.codegen.registry import check_or_write_all, fortran_library_sources
 from amos_vv.exceptions import CodegenParityError
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -187,11 +187,7 @@ def test_fortran_vs_mpmath_1000_points_parity(tmp_path: Path) -> None:
         penf_dir / "penf_stringify.F90",
         penf_dir / "penf_allocatable_memory.F90",
         penf_dir / "penf.F90",
-        REPO_ROOT / "src" / "lib" / "amos_kind_parameters.F90",
-        REPO_ROOT / "src" / "lib" / "amos_parameters.F90",
-        REPO_ROOT / "src" / "lib" / "amos_clenshaw.F90",
-        REPO_ROOT / "src" / "lib" / "amos_mms_ns_periodic.F90",
-        REPO_ROOT / "src" / "lib" / "amos.F90",
+        *fortran_library_sources(REPO_ROOT),
         driver_f90,
     ]
     exe = tmp_path / "parity_driver"

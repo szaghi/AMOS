@@ -31,6 +31,16 @@ use amos_mms_ns_periodic, only : amos_mms_ns_viscosity, &
                                  amos_mms_ns_periodic_state, &
                                  amos_mms_ns_periodic_source, &
                                  amos_mms_ns_periodic_cell_avg
+use amos_levelsets,       only : amos_levelset_ellipsoid, &
+                                 amos_levelset_sphere, &
+                                 amos_levelset_from_params
+use amos_mms_ns_ib,       only : amos_mms_ns_ib_primitive_grads, &
+                                 amos_mms_ns_ib_primitive, &
+                                 amos_mms_ns_ib_state, &
+                                 amos_mms_ns_ib_source, &
+                                 amos_mms_ns_ib_cell_avg, &
+                                 amos_mms_ns_ib_surface_traction, &
+                                 amos_mms_ns_ib_exact_sphere_loads
 implicit none
 private
 
@@ -57,4 +67,12 @@ public :: amos_mms_ns_periodic_primitive
 public :: amos_mms_ns_periodic_state
 public :: amos_mms_ns_periodic_source
 public :: amos_mms_ns_periodic_cell_avg
+public :: amos_levelset_ellipsoid, amos_levelset_sphere, amos_levelset_from_params
+public :: amos_mms_ns_ib_primitive_grads
+public :: amos_mms_ns_ib_primitive
+public :: amos_mms_ns_ib_state
+public :: amos_mms_ns_ib_source
+public :: amos_mms_ns_ib_cell_avg
+public :: amos_mms_ns_ib_surface_traction
+public :: amos_mms_ns_ib_exact_sphere_loads
 endmodule amos

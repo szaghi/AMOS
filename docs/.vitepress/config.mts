@@ -74,6 +74,12 @@ export default withMermaid({
         ],
       },
       {
+        text: 'Verification Catalog',
+        items: [
+          { text: 'Curved IB NS MMS',   link: '/verification/mms-ns-ib' },
+        ],
+      },
+      {
         text: 'Project',
         items: [
           { text: 'Contributing', link: '/guide/contributing' },

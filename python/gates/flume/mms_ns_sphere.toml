@@ -1,0 +1,49 @@
+# Canonical V1 zone-split convergence gate for curved 3-D level-set sharp-IB Navier-Stokes sphere MMS (plan #1, step 2.1)
+
+[gate]
+id = "flume.mms_ns_sphere"
+title = "Curved 3-D Sharp-IB Viscous Sphere Navier-Stokes MMS Zone-Split Order Gate"
+tier_kind = "V1"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Verified on smooth exterior curved level-set manufactured flows (phi >= 0); bow-shock discontinuities are tested separately by V2/V3 supersonic wake gates.",
+  "Solid interior cells (phi < 0) are masked out of all exterior fluid zone norms by topological construction.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "MMS source",
+  "skin_cells",
+  "wall_bc",
+]
+
+[[assertions]]
+name = "bulk_high_order_velocity_l2"
+kind = "zone_order"
+zone = "bulk"
+field = "u"
+metric = "l2"
+exact_oracle = "mms_ns_ib_u_t0"
+min_order = 3.90
+
+[[assertions]]
+name = "amr_seam_second_order_velocity_l2"
+kind = "zone_order"
+zone = "amr_2to1_skin"
+field = "u"
+metric = "l2"
+exact_oracle = "mms_ns_ib_u_t0"
+min_order = 1.95
+
+[[assertions]]
+name = "ib_skin_second_order_velocity_l2"
+kind = "zone_order"
+zone = "ib_skin"
+field = "u"
+metric = "l2"
+exact_oracle = "mms_ns_ib_u_t0"
+min_order = 1.95

@@ -48,6 +48,18 @@ def _resolve_exact_oracle(
             return 1.0 + 0.1 * (0.5 * np.sin(xi) + (1.0 / 3.0) * np.cos(eta) + 0.25 * np.sin(xi + eta + zeta))
 
         return _ns_rho
+    if oracle_spec == "mms_ns_ib_u_t0":
+
+        def _ib_u(xx: np.ndarray, yy: np.ndarray, zz: np.ndarray) -> np.ndarray:
+            tx = xx / 0.5
+            ty = yy / 0.5
+            tz = zz / 0.5
+            r2 = tx * tx + ty * ty + tz * tz
+            phi = r2 - 1.0
+            env = 1.0 / (1.0 + 0.5 * r2)
+            return phi * (env * env) * (1.0 + 0.25 * ty - 0.2 * tz)
+
+        return _ib_u
     return oracle_spec
 
 

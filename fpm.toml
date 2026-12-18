@@ -45,3 +45,8 @@ main = "amos_test_device_core.F90"
 name = "amos_test_mms_ns_periodic"
 source-dir = "src/tests"
 main = "amos_test_mms_ns_periodic.F90"
+
+[[test]]
+name = "amos_test_mms_ns_ib"
+source-dir = "src/tests"
+main = "amos_test_mms_ns_ib.F90"

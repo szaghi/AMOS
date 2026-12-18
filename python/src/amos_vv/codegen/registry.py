@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from amos_vv.codegen.fortran_emitter import audit_fortran_source
+from amos_vv.codegen.mms_ns_ib import render_mms_ns_ib_module
 from amos_vv.codegen.mms_ns_periodic import render_mms_ns_periodic_module
 from amos_vv.exceptions import CodegenParityError
 
@@ -26,7 +27,35 @@ def registered_targets() -> dict[str, Callable[[], str]]:
     """
     return {
         "src/lib/amos_mms_ns_periodic.F90": render_mms_ns_periodic_module,
+        "src/lib/amos_mms_ns_ib.F90": render_mms_ns_ib_module,
     }
+
+
+def fortran_library_sources(repo_root: Path) -> list[Path]:
+    """Return all `.F90` files in `src/lib/` ordered topologically for standalone compilation."""
+    lib_dir = repo_root / "src" / "lib"
+    core_order = (
+        "amos_kind_parameters.F90",
+        "amos_parameters.F90",
+        "amos_clenshaw.F90",
+        "amos_levelsets.F90",
+        "amos_mms_ns_periodic.F90",
+    )
+    ordered: list[Path] = []
+    seen: set[str] = set()
+    for name in core_order:
+        candidate = lib_dir / name
+        if candidate.is_file():
+            ordered.append(candidate)
+            seen.add(name)
+    for path in sorted(lib_dir.glob("*.F90")):
+        if path.name not in seen and path.name != "amos.F90":
+            ordered.append(path)
+            seen.add(path.name)
+    entry = lib_dir / "amos.F90"
+    if entry.is_file():
+        ordered.append(entry)
+    return ordered
 
 
 def audit_all_lib_sources(repo_root: Path) -> list[Path]:

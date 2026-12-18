@@ -199,16 +199,28 @@ def expr_to_fortran(expr: sp.Expr) -> str:
         b_str = expr_to_fortran(base)
         if _needs_parens(base, expr):
             b_str = f"({b_str})"
-        if exp == 2:
-            return f"({b_str} * {b_str})"
-        if exp == 3:
-            return f"({b_str} * {b_str} * {b_str})"
-        if exp == 4:
-            return f"(({b_str} * {b_str}) * ({b_str} * {b_str}))"
-        if exp == -1:
-            return f"(1.0_R_P / {b_str})"
-        if exp == -2:
-            return f"(1.0_R_P / ({b_str} * {b_str}))"
+        if exp.is_Integer:
+            n_exp = int(exp)
+            if n_exp == -1:
+                return f"(1.0_R_P / {b_str})"
+            if n_exp < -1:
+                return f"(1.0_R_P / {expr_to_fortran(sp.Pow(base, -n_exp))})"
+            if n_exp == 2:
+                return f"({b_str} * {b_str})"
+            if n_exp == 3:
+                return f"({b_str} * {b_str} * {b_str})"
+            if n_exp == 4:
+                return f"(({b_str} * {b_str}) * ({b_str} * {b_str}))"
+            if n_exp == 5:
+                return f"(({b_str} * {b_str}) * ({b_str} * {b_str}) * {b_str})"
+            if n_exp == 6:
+                return f"(({b_str} * {b_str} * {b_str}) * ({b_str} * {b_str} * {b_str}))"
+            if n_exp == 7:
+                return f"(({b_str} * {b_str} * {b_str}) * ({b_str} * {b_str} * {b_str}) * {b_str})"
+            if n_exp == 8:
+                sq2 = f"({b_str} * {b_str})"
+                return f"(({sq2} * {sq2}) * ({sq2} * {sq2}))"
+            return f"({b_str}**{n_exp}_I4P)"
         if exp == sp.Rational(1, 2):
             return f"sqrt({expr_to_fortran(base)})"
         if exp == sp.Rational(-1, 2):
@@ -217,7 +229,7 @@ def expr_to_fortran(expr: sp.Expr) -> str:
             inner = expr_to_fortran(base)
             return f"(({inner}) * sqrt({inner}))"
         e_str = expr_to_fortran(exp)
-        if not (exp.is_Symbol or exp.is_Number):
+        if not (exp.is_Symbol or (exp.is_Number and exp >= 0)):
             e_str = f"({e_str})"
         return f"({b_str}**{e_str})"
 
