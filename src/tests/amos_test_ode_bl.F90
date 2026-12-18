@@ -3,7 +3,7 @@ program amos_test_ode_bl
 !< Verify wall/freestream boundary conditions, classical Blasius shear, exact `Pr = 1` Crocco-Busemann enthalpy
 !< integrals (`<= 1e-13` in R8P), 3-D SO(3) tilted-plate rotation invariance, and OpenACC CPU-GPU offload parity.
 use amos, only : I4P, R_P, AMOS_NV_NS, AMOS_IQ_R, AMOS_IQ_RE, &
-                 AMOS_VISC_CONSTANT, AMOS_VISC_SUTHERLAND, AMOS_VISC_POWER, &
+                 AMOS_VISC_SUTHERLAND, AMOS_VISC_POWER, &
                  AMOS_WALL_ISOTHERMAL, AMOS_WALL_ADIABATIC, &
                  AMOS_BL_N_MODES, &
                  AMOS_BL_CROCCO_M2P0_SUTH_ADI, AMOS_BL_CROCCO_M4P0_POW_ISO, &
@@ -101,7 +101,7 @@ contains
    real(R_P)           :: e_s(3), e_n(3), e_b(3), x_pt, y_pt, z_pt
    real(R_P)           :: rho0, u0, v0, w0, pr0, t0
    real(R_P)           :: rhor, ur, vr, wr, prr, tr, us_rot, vn_rot, wb_rot
-   real(R_P)           :: rhow, uw, vw, ww, prw, tw
+   real(R_P)           :: rhow, uw, vw, ww, prw, tw, qw(AMOS_NV_NS)
 
    p0         = amos_default_params()
    p0%re_inf  = 1.0e4_R_P
@@ -143,7 +143,9 @@ contains
    y_pt = pr%cy + 0.35_R_P * e_s(2) + 0.50_R_P * e_b(2)
    z_pt = pr%cz + 0.35_R_P * e_s(3) + 0.50_R_P * e_b(3)
    call amos_ode_bl_primitive(x=x_pt, y=y_pt, z=z_pt, params=pr, rho=rhow, u=uw, v=vw, w=ww, p=prw, temp=tw)
+   call amos_ode_bl_state(x=x_pt, y=y_pt, z=z_pt, params=pr, q=qw)
    if (max(abs(uw), max(abs(vw), abs(ww))) > 4.0_R_P * TOL_ROUND) error stop 'tilted wall no-slip failed'
+   if (abs(qw(AMOS_IQ_R) - rhow) > TOL_ROUND) error stop 'tilted wall conservative state density mismatch'
    endsubroutine check_3d_tilted_frame_invariance
 
    subroutine check_openacc_gpu_parity

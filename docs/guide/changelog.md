@@ -6,6 +6,20 @@ title: Changelog
 
 All notable changes to **AMOS** are documented in this file and tracked against [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1).
 
+## [v0.3.0] - 2026-12-18
+
+### Added
+
+- **3-D Coupled Visco-Resistive-Conductive Gravitating MHD + GLM/EGLM MMS (`src/lib/amos_mms_mhd.F90`, `amos_vv.codegen.mms_mhd`):**
+  - SymPy-CSE-generated 9-variable MHD manufactured solution covering exact solenoidal vector-potential fields (`B = curl(A_mms)`, `|div(B)| <= 1e-15`), bitwise `0.0_R_P` `B = 0` reduction to `amos_mms_ns_periodic`, mixed Dedner GLM and Derigs et al. (2018) EGLM telegraph divergence-cleaning modes, curl-form Ohmic dissipation, and periodic Poisson self-gravity, verified across 250 random 3-D space-time points (`<= 1e-13`) and sealed by `flume.mms_viscoresistive_mhd`.
+- **Clenshaw 3-D-Rotated Visco-Resistive Becker MHD Shocks & Chebyshev Tearing Eigenmodes (`src/lib/amos_ode_mhd.F90`, `amos_vv.exact.becker_mhd`, `amos_vv.exact.tearing_chebyshev`):**
+  - 3 nonlinear steady visco-resistive-conductive oblique fast-magnetosonic Becker shock presets (`M_f in {2.0, 2.2, 2.5}` across constant, Sutherland, and power-law viscosity; 50-dps Rankine-Hugoniot jumps `<= 7.2e-15`, Clenshaw `<= 4.5e-15`) and 3 compressible visco-resistive Harris current-sheet tearing eigenmodes (`S in {100, 200}` with/without guide field; `|sigma_128 - sigma_64| <= 3.5e-14`) projected onto scalar-indexed `24 x 32` Clenshaw tables with 3-D `SO(3)` rotation (`flume.rotated_becker_mhd`).
+- **Strict-FP64 3-D Pseudo-Spectral Visco-Resistive MHD Companion & Certified Packs (`amos_vv.spectral.mhd3d`, `orthogonal/mhd_tgv_resolved`, `orthogonal/mhd_ot3d_resolved`):**
+  - `2/3`-dealiased 3-D Fourier pseudo-spectral compressible visco-resistive-conductive MHD solver with exact Leray-Helmholtz `k . B_hat == 0` projection (`<= 1e-18`), RK4 4-stage reversible-work and irreversible-dissipation tracking (`mech_bal <= 2.4e-11`), `xp` `NumPy`/`CuPy` dispatch, exponential convergence on Step `3.1` Sutherland MHD MMS (`err(32^3)/err(16^3) = 3.36e-13`), and certified `< 500 KB` `192^3` vs `256^3` packs (`24.1 KB` each, `u_ref = 1.00e-14`, `flume.mhd_tgv_spectral`).
+- **Self-Tested 2-Level AMR MHD Turbulence Observables & Chapelier/Lusher TGV Vault Pack (`amos_vv.observables.turbulence_mhd`, `external/chapelier_tgv`):**
+  - Multi-rank 2-level AMR extractors for `E_K, E_M, enstrophy, eps_s, eps_d, p_dilatation, eps_eta` and 3-D isotropic shell spectra `E_{K,M}(k)` matching FLUME's 4th-order gradient stencil (`p_obs >= 3.96` uniform, `p_obs >= 3.50` 2:1 AMR, `0.0` 1-file vs 4-file difference).
+  - Vector-audited `external/chapelier_tgv` (`80.5 KB`, 61 datasets, 7 physics checks) from Chapelier et al. (2024, *Phys. Fluids* 36:055146) and Lusher & Sandham (2021) covering converged `M_0 = 0.5, Re = 500` (7-code ensemble) and `M_0 = 1.25, Re = 1600` (`64^3 .. 2048^3` TENO6 ladder with explicit unresolved shocklet `u_ref = 3.63e-4` annotation) plus sealed `V3` gate `flume.chapelier_tgv_m1p25` (`delta_model = 5.0e-4`).
+
 ## [v0.2.0] - 2026-12-18
 
 ### Added
