@@ -5,6 +5,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from amos_vv.observables.ib_wake import (
+        IbWakeSelfTestReport,
+        SphereSurfaceLoads,
+        compute_recirculation_length,
+        compute_shock_standoff,
+        compute_sphere_surface_loads,
+        compute_strouhal_number,
+        run_ib_wake_self_test,
+    )
     from amos_vv.observables.norms import (
         NormsSelfTestReport,
         ZoneNormResult,
@@ -16,20 +25,54 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "IbWakeSelfTestReport",
     "NormsSelfTestReport",
+    "SphereSurfaceLoads",
     "ZoneNormResult",
+    "compute_recirculation_length",
+    "compute_shock_standoff",
+    "compute_sphere_surface_loads",
+    "compute_strouhal_number",
     "compute_zone_convergence",
     "compute_zone_norms",
     "neumaier_sum",
     "observed_order",
+    "run_ib_wake_self_test",
     "run_norms_self_test",
 ]
 
+_NORMS_EXPORTS = frozenset(
+    {
+        "NormsSelfTestReport",
+        "ZoneNormResult",
+        "compute_zone_convergence",
+        "compute_zone_norms",
+        "neumaier_sum",
+        "observed_order",
+        "run_norms_self_test",
+    }
+)
+_IB_WAKE_EXPORTS = frozenset(
+    {
+        "IbWakeSelfTestReport",
+        "SphereSurfaceLoads",
+        "compute_recirculation_length",
+        "compute_shock_standoff",
+        "compute_sphere_surface_loads",
+        "compute_strouhal_number",
+        "run_ib_wake_self_test",
+    }
+)
+
 
 def __getattr__(name: str) -> Any:
-    """Lazy re-export of `norms` symbols so `python -m amos_vv.observables.norms` runs warning-free."""
-    if name in __all__:
+    """Lazy re-export of observable symbols so `python -m amos_vv.observables.<mod>` runs warning-free."""
+    if name in _NORMS_EXPORTS:
         from amos_vv.observables import norms
 
         return getattr(norms, name)
+    if name in _IB_WAKE_EXPORTS:
+        from amos_vv.observables import ib_wake
+
+        return getattr(ib_wake, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

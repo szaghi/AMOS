@@ -1,0 +1,50 @@
+# Canonical V3 physical-validation gate against Nagata et al. (2016/2018) 3-D supersonic viscous sphere DNS (plan #1, step 2.3)
+
+[gate]
+id = "flume.nagata_sphere_supersonic"
+title = "Nagata et al. (2016/2018) 3-D Supersonic Viscous Sphere DNS Validation Gate (M_inf = 2.0, Re_D = 300)"
+tier_kind = "V3"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+delta_model = 0.015
+scope_exclusions = [
+  "Validates continuum laminar 3-D supersonic sphere flow at M_inf = 2.0, Re_D = 300 (Kn = 0.0099); slip-flow rarefaction corrections at Kn > 0.02 are outside this Navier-Stokes statement.",
+  "Declares delta_model = 0.015 covering Sutherland-constant vs power-law viscosity transport discrepancy across published body-fitted DNS codes.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "delta_model",
+  "u_ref",
+]
+
+[[assertions]]
+name = "adiabatic_total_drag_vs_nagata"
+kind = "vault_observable"
+vault_pack = "external/nagata_sphere"
+dataset = "m2_re300_adi_cd"
+field = "cd_obs"
+reduction = "mean"
+tolerance = 0.03
+u_ref = 0.015
+
+[[assertions]]
+name = "adiabatic_bow_shock_standoff_vs_nagata"
+kind = "vault_observable"
+vault_pack = "external/nagata_sphere"
+dataset = "m2_re300_adi_standoff"
+field = "standoff_obs"
+reduction = "mean"
+tolerance = 0.015
+u_ref = 0.01
+
+[[assertions]]
+name = "drag_history_steady_convergence"
+kind = "history_drift"
+history_suffix = "forces_history.dat"
+column = "cd"
+max_drift = 5.0e-3
+ref_scale = 1.38

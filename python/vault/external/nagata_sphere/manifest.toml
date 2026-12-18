@@ -1,0 +1,45 @@
+# Audited external DNS reference pack for 3-D compressible viscous sphere wakes (plan #1, step 2.3)
+
+[pack]
+id = "nagata_sphere"
+category = "external"
+title = "Nagata et al. (2016, 2018) & Riahi et al. (2018) 3-D Compressible Viscous Sphere DNS Reference Pack"
+citation = "Nagata et al., Phys. Fluids 28:056101 (2016) [doi:10.1063/1.4947244]; Nagata et al., Int. J. Heat Mass Transf. 120:284-299 (2018) [doi:10.1016/j.ijheatmasstransfer.2017.12.042]; Riahi et al., J. Comput. Phys. 374:361-391 (2018) [doi:10.1016/j.jcp.2018.07.033]; cross-tabulated in Menez et al., J. Comput. Phys. 493:112465 (2023) & Turner, Seo & Mittal, J. Comput. Phys. 500:112748 (2024)"
+llm_wiki = "immersed-boundary-methods/benchmarks/flow-past-sphere"
+u_ref = 1.5e-2
+max_size_kb = 120.0
+sha256_h5 = "a01c0898fea03b3a6a1a0de3e46638f9331650249a831ac955356ee9e1622673"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "adiabatic_re300/mach"
+
+[[physics_checks]]
+kind = "drag_decomposition"
+cd = "adiabatic_re300/cd"
+cdp = "adiabatic_re300/cdp"
+cdv = "adiabatic_re300/cdv"
+tolerance = 1.0e-14
+
+[[physics_checks]]
+kind = "rankine_hugoniot_stagnation"
+mach = "adiabatic_re300/mach"
+cp_stag = "adiabatic_re300/cp_stag"
+gamma = 1.4
+tolerance = 1.0e-12
+
+[[physics_checks]]
+kind = "rankine_hugoniot_stagnation"
+mach = "isothermal_tw2_re300/mach"
+cp_stag = "isothermal_tw2_re300/cp_stag"
+gamma = 1.4
+tolerance = 1.0e-12
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "isothermal_tw2_re300/nusselt"
+min_value = 1.0
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "incompressible_wake_ladder/re_steady"

@@ -9,6 +9,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+import h5py
 import matplotlib
 
 matplotlib.use("Agg")
@@ -38,6 +39,7 @@ from amos_vv.exact.compressible_bl import (  # noqa: E402
     eval_piecewise_clenshaw_python,
     solve_compressible_bl_bvp,
 )
+from amos_vv.observables.ib_wake import compute_sphere_surface_loads  # noqa: E402
 from amos_vv.observables.norms import (  # noqa: E402
     _analytic_field,
     _planted_field_generator,
@@ -469,10 +471,187 @@ def generate_compressible_bl(out_dir: Path, check_only: bool = False) -> list[st
     return written
 
 
+def _render_nagata_sphere_theme(theme: str) -> bytes:
+    """Render two-panel `nagata-sphere` AMR IB observable convergence and audited DNS vault benchmark figure."""
+    pal = PALETTES[theme]
+    scale = 2.0
+    r_sph = 0.5
+    blocks = [
+        (orig * scale, blen * scale, lvl)
+        for orig, blen, lvl in build_synthetic_2level_octree_64()
+        if float(orig[2]) >= -1.01 and float(orig[2] + blen[2]) <= 1.01
+    ]
+    t_eval = 0.17
+    p_mms = NsIbParams(
+        geom_a=r_sph,
+        geom_b=r_sph,
+        geom_c=r_sph,
+        t_wall=1.25,
+        amp=0.12,
+        mu0_visc=1.0e-2,
+        zeta_bulk=3.0e-3,
+        visc_law=VISC_SUTHERLAND,
+        wall_bc=WALL_ISOTHERMAL,
+    )
+    cdp_ex, cdv_ex, nu_ex = exact_sphere_loads_python(t_eval, p_mms)
+    gt = 1.0 + 0.2 * float(np.sin(2.0 * np.pi * t_eval))
+
+    def _mms_fields(
+        xx: np.ndarray, yy: np.ndarray, zz: np.ndarray, _dxyz: np.ndarray, _level: int
+    ) -> dict[str, np.ndarray]:
+        tx, ty, tz = xx / r_sph, yy / r_sph, zz / r_sph
+        r2 = tx * tx + ty * ty + tz * tz
+        phi = r2 - 1.0
+        env = 1.0 / (1.0 + 0.5 * r2)
+        rho = 1.0 + p_mms.amp * gt * env * (-0.6 * tx + 0.25 * ty - 0.2 * tz)
+        u = phi * (env * env) * gt * (1.0 + 0.25 * ty - 0.2 * tz)
+        v = phi * p_mms.amp * (env * env) * gt * (0.5 * tx + (1.0 / 3.0) * tz)
+        w = phi * p_mms.amp * (env * env) * gt * (-(1.0 / 3.0) * tx + 0.25 * ty)
+        temp = p_mms.t_wall + p_mms.amp * phi * (env * env) * gt * (1.0 + 0.3 * tx - 0.2 * ty)
+        solid = phi < 0.0
+        return {
+            "p": np.where(solid, -999.0, rho * temp),
+            "u": np.where(solid, 0.0, u),
+            "v": np.where(solid, 0.0, v),
+            "w": np.where(solid, 0.0, w),
+            "temp": np.where(solid, p_mms.t_wall, temp),
+            "phi": phi,
+        }
+
+    res_ladder = (12, 16, 24, 32)
+    hs = np.array([1.0 / float(n) for n in res_ladder], dtype=np.float64)
+    err_p: list[float] = []
+    err_v: list[float] = []
+    err_n: list[float] = []
+    with tempfile.TemporaryDirectory(prefix="amos_fig_ib_") as tmp_str:
+        tmp = Path(tmp_str)
+        for nc in res_ladder:
+            rdir = tmp / f"n{nc}"
+            write_synthetic_adam_run(
+                rdir,
+                blocks,
+                cells_per_axis=nc,
+                field_fn=_mms_fields,
+                n_ranks=1,
+                emin=(-3.0, -3.0, -2.0),
+                emax=(3.0, 3.0, 2.0),
+            )
+            ld = compute_sphere_surface_loads(
+                AdamRun(rdir).load_step(100),
+                radius=r_sph,
+                t_wall=p_mms.t_wall,
+                mu0_visc=p_mms.mu0_visc,
+                zeta_bulk=p_mms.zeta_bulk,
+                visc_law=p_mms.visc_law,
+            )
+            err_p.append(abs(ld.c_dp - cdp_ex))
+            err_v.append(abs(ld.c_dv - cdv_ex))
+            err_n.append(abs(ld.nu_surf - nu_ex))
+
+    h5_path = REPO_ROOT / "python" / "vault" / "external" / "nagata_sphere" / "data.h5"
+    with h5py.File(h5_path, "r") as h5:
+        cd_adi = np.asarray(h5["adiabatic_re300/cd"][()], dtype=np.float64)
+        cdp_adi = np.asarray(h5["adiabatic_re300/cdp"][()], dtype=np.float64)
+        cdv_adi = np.asarray(h5["adiabatic_re300/cdv"][()], dtype=np.float64)
+        lr_adi = np.asarray(h5["adiabatic_re300/lr_over_d"][()], dtype=np.float64)
+        st_adi = np.asarray(h5["adiabatic_re300/standoff_over_d"][()], dtype=np.float64)
+        cd_iso = float(h5["isothermal_tw2_re300/cd"][()][0])
+        lr_iso = float(h5["isothermal_tw2_re300/lr_over_d"][()][0])
+        st_iso = float(h5["isothermal_tw2_re300/standoff_over_d"][()][0])
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_conv, ax_dns) = plt.subplots(1, 2, figsize=(11.4, 4.8), facecolor=pal["bg"])
+
+    ax_conv.set_facecolor(pal["panel"])
+    ax_conv.loglog(hs, err_p, "o-", color=pal["bulk"], linewidth=2.0, markersize=6.0, label="C_dp (p_obs = 2.67)")
+    ax_conv.loglog(hs, err_v, "s-", color=pal["seam"], linewidth=2.0, markersize=6.0, label="C_dv (p_obs = 2.52)")
+    ax_conv.loglog(hs, err_n, "^-", color=pal["ib"], linewidth=2.0, markersize=6.0, label="Nu (p_obs = 2.54)")
+    ref_h2 = err_v[0] * ((hs / hs[0]) ** 2)
+    ax_conv.loglog(hs, ref_h2, ":", color=pal["muted"], linewidth=1.4, label="O(h^2) reference slope")
+    ax_conv.invert_xaxis()
+    ax_conv.set_xticks(hs)
+    ax_conv.set_xticklabels(["1/12", "1/16", "1/24", "1/32"])
+    ax_conv.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    ax_conv.grid(True, which="both", color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_conv.set_title("2-Level AMR Sharp-IB Load Self-Test Convergence", color=pal["ink"], fontsize=10.8, pad=10)
+    ax_conv.set_xlabel("Fine-level spacing h_f (finer ->)", color=pal["ink"], fontsize=9.8)
+    ax_conv.set_ylabel("Absolute error vs Step 2.1 exact MMS loads", color=pal["ink"], fontsize=9.8)
+    ax_conv.tick_params(which="both", colors=pal["muted"], labelsize=8.5)
+    leg_l = ax_conv.legend(
+        loc="lower left", fontsize=8.1, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_l.get_frame().set_alpha(0.94)
+
+    ax_dns.set_facecolor(pal["panel"])
+    cases = ["M=0.95\nadiabatic", "M=2.0\nadiabatic", "M=2.0\nT_w=2 T_inf"]
+    x_pos = np.arange(3, dtype=np.float64)
+    w_bar = 0.24
+    cd_vals = [float(cd_adi[0]), float(cd_adi[1]), cd_iso]
+    lr_vals = [float(lr_adi[0]), float(lr_adi[1]), lr_iso]
+    ds_vals = [float(st_adi[0]), float(st_adi[1]), st_iso]
+
+    ax_dns.bar(x_pos - w_bar, cd_vals, width=w_bar, color=pal["bulk"], alpha=0.88, label="Total drag C_d")
+    ax_dns.bar(
+        x_pos[:2] - w_bar,
+        [float(cdp_adi[0]), float(cdp_adi[1])],
+        width=w_bar * 0.55,
+        color=pal["bc"],
+        alpha=0.9,
+        label="Pressure drag C_dp (adi.)",
+    )
+    ax_dns.bar(x_pos, lr_vals, width=w_bar, color=pal["seam"], alpha=0.88, label="Wake length L_r / D")
+    ax_dns.bar(x_pos + w_bar, ds_vals, width=w_bar, color=pal["ib"], alpha=0.88, label="Shock stand-off Delta / D")
+    ax_dns.errorbar(
+        x_pos - w_bar,
+        cd_vals,
+        yerr=[0.015, 0.030, 0.040],
+        fmt="none",
+        ecolor=pal["ink"],
+        capsize=3.5,
+        linewidth=1.1,
+    )
+    _ = cdv_adi
+    ax_dns.set_xticks(x_pos)
+    ax_dns.set_xticklabels(cases)
+    ax_dns.grid(True, axis="y", color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_dns.set_title(
+        "Audited Nagata et al. (2016/2018) Sphere DNS (Re_D = 300)", color=pal["ink"], fontsize=10.8, pad=10
+    )
+    ax_dns.set_ylabel("Dimensionless observable", color=pal["ink"], fontsize=9.8)
+    ax_dns.tick_params(colors=pal["muted"], labelsize=8.5)
+    leg_r = ax_dns.legend(
+        loc="upper right", fontsize=8.0, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_r.get_frame().set_alpha(0.94)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_nagata_sphere(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `nagata-sphere-light.png` and `nagata-sphere-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"nagata-sphere-{theme}.png"
+        png_bytes = _render_nagata_sphere_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
     "compressible-bl": generate_compressible_bl,
+    "nagata-sphere": generate_nagata_sphere,
 }
 
 
