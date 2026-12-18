@@ -6,6 +6,19 @@ title: Changelog
 
 All notable changes to **AMOS** are documented in this file and tracked against [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1).
 
+## [v0.2.0] - 2026-12-18
+
+### Added
+
+- **Curved 3-D Level-Set Navier-Stokes MMS (`src/lib/amos_levelsets.F90`, `src/lib/amos_mms_ns_ib.F90`):**
+  - Algebraic sphere and triaxial ellipsoid level-set evaluators and SymPy-CSE-generated 3-D compressible viscous-conductive Navier-Stokes MMS supporting exact curved no-slip (`|u| <= 1e-15`), isothermal (`T == T_w`), and adiabatic (`|grad(T).n| <= 1e-15`) wall modes across constant, Sutherland, and power-law viscosity.
+  - Exact rational closed-form sphere surface integrals `(C_dp, C_dv, Nu)` verified against `32 x 64` `S^2` Gauss-Legendre quadrature (`<= 1e-13`) and 45-digit `mpmath` flux divergence (`<= 1e-13`).
+- **3-D-Tilted Supersonic Compressible Blasius & Crocco-Busemann BVPs (`src/lib/amos_ode_bl.F90`, `amos_vv.exact.compressible_bl`):**
+  - 15 similarity presets (`M_inf in {0.5, 2.0, 4.0}`, Sutherland/power/constant viscosity, adiabatic and isothermal `T_w = 2 T_inf`, plus `Pr = 1` Crocco-Busemann enthalpy-integral verification modes) projected directly in physical coordinate `zeta = Y(eta)` onto scalar-indexed `12 x 28` Clenshaw tables (`<= 5e-14` parity across 3-D tilted `SO(3)` frames).
+- **Self-Tested 3-D Sharp-IB Wake Observables & Nagata DNS Vault Pack (`amos_vv.observables.ib_wake`, `external/nagata_sphere`):**
+  - Rank-order-invariant stitched fine-level `3 x 3 x 3` outward-shifted triquadratic extractors for `C_dp, C_dv, Nu, theta_sep, L_r/D, Delta/D, St` (`p_obs = 2.52-2.67` on 2-level AMR MMS self-test, `0.0` 1-rank vs 4-rank difference).
+  - Audited `external/nagata_sphere` (`59.1 KB`, 6 physics checks) from Nagata et al. (2016, 2018) and Riahi et al. (2018) plus sealed `V3` gate `flume.nagata_sphere_supersonic` (`delta_model = 0.015`).
+
 ## [v0.1.0] - 2026-12-18
 
 ### Added

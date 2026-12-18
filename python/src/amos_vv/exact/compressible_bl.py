@@ -481,10 +481,6 @@ def render_ode_bl_module() -> str:
     n_modes = len(solutions)
 
     knots_flat = np.column_stack([s.knots for s in solutions]).ravel(order="F")
-    cu_flat = np.stack([s.coeff_u for s in solutions], axis=2).ravel(order="F")
-    cg_flat = np.stack([s.coeff_g for s in solutions], axis=2).ravel(order="F")
-    cv_flat = np.stack([s.coeff_v for s in solutions], axis=2).ravel(order="F")
-
     machs = np.array([s.preset.mach_inf for s in solutions], dtype=np.float64)
     prs = np.array([s.preset.prandtl for s in solutions], dtype=np.float64)
     fpp_w = np.array([s.fpp_wall for s in solutions], dtype=np.float64)
@@ -507,11 +503,34 @@ def render_ode_bl_module() -> str:
         out = [f"real(R_P), parameter :: {name}({shape_str}) = reshape( &"]
         for ln in body[:-1]:
             out.append(ln)
-        out.append(f"{body[-1]}, [ {shape_str.replace(':', ',')} ])")
+        out.append(f"{body[-1]}, &")
+        out.append(f"      [ {shape_str} ])")
         return out
 
     shape_knots = f"{N_BL_PANELS + 1}_I4P, {n_modes}_I4P"
+    shape_m2d = f"{N_BL_COEFF}_I4P, {N_BL_PANELS}_I4P"
     shape_coeff = f"{N_BL_COEFF}_I4P, {N_BL_PANELS}_I4P, {n_modes}_I4P"
+
+    # Emit one 2-D parameter per mode (<= 112 continuation lines each, well below ISO F2018 255-continuation limit)
+    per_mode_decls: list[str] = []
+    for tag, attr in (("CU", "coeff_u"), ("CG", "coeff_g"), ("CV", "coeff_v")):
+        sub_names: list[str] = []
+        for s in solutions:
+            sname = f"BL_{tag}_M{s.preset.mode_id:02d}"
+            sub_names.append(sname)
+            per_mode_decls.extend(_reshape_decl(sname, shape_m2d, getattr(s, attr).ravel(order="F")))
+        c_l1 = ", ".join(sub_names[:5])
+        c_l2 = ", ".join(sub_names[5:10])
+        c_l3 = ", ".join(sub_names[10:])
+        full_name = {"CU": "BL_COEFF_U", "CG": "BL_COEFF_G", "CV": "BL_COEFF_V"}[tag]
+        per_mode_decls.extend(
+            [
+                f"real(R_P), parameter :: {full_name}({shape_coeff}) = reshape( &",
+                f"   [ {c_l1}, &",
+                f"     {c_l2}, &",
+                f"     {c_l3} ], [ {shape_coeff} ])",
+            ]
+        )
 
     def _vec_decl(name: str, vec: np.ndarray) -> list[str]:
         body = _format_f90_array_1d(vec, indent=6, max_col=114)
@@ -561,9 +580,7 @@ def render_ode_bl_module() -> str:
         *_vec_decl("BL_G_WALL", g_w),
         *_vec_decl("BL_GP_WALL", gp_w),
         *_reshape_decl("BL_KNOTS", shape_knots, knots_flat),
-        *_reshape_decl("BL_COEFF_U", shape_coeff, cu_flat),
-        *_reshape_decl("BL_COEFF_G", shape_coeff, cg_flat),
-        *_reshape_decl("BL_COEFF_V", shape_coeff, cv_flat),
+        *per_mode_decls,
         "!$acc declare copyin(BL_VISC_LAW, BL_WALL_BC, BL_MACH, BL_PRANDTL, BL_FPP_WALL, BL_G_WALL, BL_GP_WALL)",
         "!$acc declare copyin(BL_KNOTS, BL_COEFF_U, BL_COEFF_G, BL_COEFF_V)",
         "",
