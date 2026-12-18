@@ -1,0 +1,37 @@
+# fobis: build products, fetched dependencies, run directories and caches
+/build/
+/.fobis_deps/
+/.fobis/
+/compile_commands.json
+# build products of the fobos modes
+/exe/
+/exe-bench/
+/exe-r4/
+/exe-r16/
+/lib/
+/obj/
+/mod/
+*.gcda
+*.gcno
+*.gcov
+# documentation
+/docs/node_modules/
+/docs/api/
+/docs/.vitepress/dist/
+/docs/.vitepress/cache/
+/docs/package-lock.json
+/docs/public/coverage.json
+# brand generator scratch
+docs/brand/generator/out/
+docs/brand/generator/__pycache__/
+# Python truth package virtual environment, caches, and build products
+/python/.venv/
+/python/dist/
+/python/build/
+/python/*.egg-info/
+/python/src/*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+__pycache__/

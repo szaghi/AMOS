@@ -1,0 +1,306 @@
+[project]
+name       = AMOS
+version    = VERSION
+summary    = Analytical, Manufactured and Orthogonal Solutions: verified reference solutions, manufactured sources and V&V oracles for HPC
+repository = https://github.com/szaghi/AMOS
+website    = https://szaghi.github.io/AMOS
+email      = stefano.zaghi@gmail.com
+year       = 2026
+authors    = Stefano Zaghi
+
+# fobis scaffold: CI runs in the fortran-toolchains images; the matrix builds tests-$TOOLCHAIN_FAMILY
+# (gnu, nvf, intel, lfortran) on every Linux vendor and runs scripts/run_tests.sh
+[scaffold]
+toolchain = linux-gnu
+matrix    = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
+fpm       = true
+
+# fobis ecosystem check: what proves this project still works against a dependency's working copy
+[ecosystem]
+check = fobis fetch
+        fobis build --mode tests-gnu
+        bash scripts/run_tests.sh
+
+# PENF is compiled from its sources by the compiler of the mode (no per-compiler PENF build to keep in step).
+[dependencies]
+deps_dir = src/third_party
+PENF     = https://github.com/szaghi/PENF :: branch=master
+
+[modes]
+# the first mode is the default (fobis build, scripts/install.sh): the library any gfortran can build
+modes = static-gnu shared-gnu
+        static-nvf shared-nvf
+        static-intel shared-intel
+        tests-gnu tests-gnu-debug tests-gnu-coverage
+        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto
+        tests-intel tests-intel-debug
+        tests-lfortran
+        static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
+        tests-gnu-r4 tests-gnu-debug-r4 tests-nvf-r4 tests-nvf-oac-r4 tests-intel-r4
+        tests-gnu-r16
+
+[common-variables]
+$EXDIRS    = PENF/src/tests/ PENF/src/third_party/ PENF/scripts/ PENF/docs/
+$STD_GNU   = -std=f2018
+$STD_INT   = -standard-semantics -std18
+$FP_INT    = -fp-model=precise
+$FP_NVF    = -Kieee -tp=haswell
+# NVIDIA compute capability of the OpenACC modes; override with --varset (e.g. --varset cc90)
+$GPU_CC    = cc89
+$NVF_NOFMA =
+$MNOFMA    =
+
+[varset:nofma]
+$NVF_NOFMA = ,nofma
+$MNOFMA    = -Mnofma -DAMOS_NOFMA
+
+[varset:cc80]
+$GPU_CC = cc80
+
+# CNR-IAC medooza's A30 nodes: their drivers cannot run CUDA 13, so cc80 with CUDA 12.9
+[varset:iac]
+$GPU_CC = cc80,cuda12.9
+
+[varset:cc89]
+$GPU_CC = cc89
+
+[varset:cc90]
+$GPU_CC = cc90
+
+# ── library modes ────────────────────────────────────────────────────────────
+[static-gnu]
+help      = Static library, gfortran, optimised
+template  = template-lib-static template-gnu template-release
+build_dir = lib/gnu/static/
+
+[shared-gnu]
+help      = Shared library, gfortran, optimised
+template  = template-lib-shared template-gnu template-release
+cflags    = -c -fPIC $STD_GNU
+build_dir = lib/gnu/shared/
+
+[static-nvf]
+help      = Static library, nvfortran, optimised
+template  = template-lib-static template-nvf template-release
+build_dir = lib/nvf/static/
+
+[shared-nvf]
+help      = Shared library, nvfortran, optimised
+template  = template-lib-shared template-nvf template-release
+cflags    = -c -fPIC
+build_dir = lib/nvf/shared/
+
+[static-intel]
+help      = Static library, ifx, optimised
+template  = template-lib-static template-intel-release template-intel
+build_dir = lib/intel/static/
+
+[shared-intel]
+help      = Shared library, ifx, optimised
+template  = template-lib-shared template-intel
+cflags    = -c -fPIC -O3 $STD_INT $FP_INT
+build_dir = lib/intel/shared/
+
+# ── test modes: every program of src/tests into exe/, run by scripts/run_tests.sh ──
+[tests-gnu]
+help      = Tests, gfortran, optimised (fortran-toolchains matrix: family gnu)
+template  = template-tests template-gnu template-release
+
+[tests-gnu-debug]
+help      = Tests, gfortran, all checks on
+template  = template-tests template-gnu template-debug
+
+[tests-gnu-coverage]
+help      = Tests, gfortran, coverage instrumentation (rule makecoverage)
+template  = template-tests template-gnu
+build_profile = coverage
+
+[tests-nvf]
+help      = Tests, nvfortran, optimised, CPU (fortran-toolchains matrix: family nvf)
+template  = template-tests template-nvf template-release
+cflags    = -c $FP_NVF
+
+[tests-nvf-debug]
+help      = Tests, nvfortran, all checks on
+template  = template-tests template-nvf template-debug
+cflags    = -c $FP_NVF
+
+[tests-nvf-oac]
+help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC
+template  = template-tests template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel $FP_NVF
+lflags    = -acc -gpu=$GPU_CC
+
+[tests-nvf-oac-lto]
+help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC with -fast and device LTO (ADAM's FNL flags)
+template  = template-tests template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast -Minfo=accel $MNOFMA
+lflags    = -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast $MNOFMA
+
+[tests-intel]
+help      = Tests, ifx, optimised (fortran-toolchains matrix: family intel)
+template  = template-tests template-intel-release template-intel
+cflags    = -c -O3 $STD_INT $FP_INT
+
+[tests-intel-debug]
+help      = Tests, ifx, all checks on
+template  = template-tests template-intel template-debug
+
+[tests-lfortran]
+help      = Tests, LFortran, optimised (fortran-toolchains matrix: family lfortran)
+template  = template-tests template-lfortran template-release
+
+# ── single precision (R4P): PENF's R_P chosen by -D_R_P_IS_R4P for AMOS and PENF alike ──
+[static-gnu-r4]
+help      = Static library, gfortran, optimised, single precision (R_P = R4P)
+template  = template-r4 template-lib-static template-gnu template-release
+build_dir = lib/gnu/static-r4/
+output    = libamos_r4.a
+
+[shared-gnu-r4]
+help      = Shared library, gfortran, optimised, single precision (R_P = R4P)
+template  = template-r4 template-lib-shared template-gnu template-release
+cflags    = -c -fPIC $STD_GNU
+build_dir = lib/gnu/shared-r4/
+output    = libamos_r4.so
+
+[static-nvf-r4]
+help      = Static library, nvfortran, optimised, single precision (R_P = R4P)
+template  = template-r4 template-lib-static template-nvf template-release
+build_dir = lib/nvf/static-r4/
+output    = libamos_r4.a
+
+[shared-nvf-r4]
+help      = Shared library, nvfortran, optimised, single precision (R_P = R4P)
+template  = template-r4 template-lib-shared template-nvf template-release
+cflags    = -c -fPIC
+build_dir = lib/nvf/shared-r4/
+output    = libamos_r4.so
+
+[static-intel-r4]
+help      = Static library, ifx, optimised, single precision (R_P = R4P)
+template  = template-r4 template-lib-static template-intel-release template-intel
+build_dir = lib/intel/static-r4/
+output    = libamos_r4.a
+
+[shared-intel-r4]
+help      = Shared library, ifx, single precision (R_P = R4P)
+template  = template-r4 template-lib-shared template-intel
+cflags    = -c -fPIC -O3 $STD_INT $FP_INT
+build_dir = lib/intel/shared-r4/
+output    = libamos_r4.so
+
+[tests-gnu-r4]
+help      = Tests, gfortran, optimised, single precision (R_P = R4P)
+template  = template-r4-tests template-tests template-gnu template-release
+
+[tests-gnu-debug-r4]
+help      = Tests, gfortran, all checks on, single precision (R_P = R4P)
+template  = template-r4-tests template-tests template-gnu template-debug
+
+[tests-nvf-r4]
+help      = Tests, nvfortran, optimised, CPU, single precision (R_P = R4P)
+template  = template-r4-tests template-tests template-nvf template-release
+cflags    = -c $FP_NVF
+
+[tests-nvf-oac-r4]
+help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC, single precision (R_P = R4P)
+template  = template-r4-tests template-tests template-nvf template-release
+cflags    = -c -acc -gpu=$GPU_CC -Minfo=accel $FP_NVF
+lflags    = -acc -gpu=$GPU_CC
+
+[tests-intel-r4]
+help      = Tests, ifx, optimised, single precision (R_P = R4P)
+template  = template-r4-tests template-tests template-intel-release template-intel
+cflags    = -c -O3 $STD_INT $FP_INT
+
+# ── quadruple precision (R16P): host-only verification build, gfortran (PENF_R16P) ──
+[tests-gnu-r16]
+help      = Tests, gfortran, optimised, quadruple precision (R_P = R16P): high-order residual verification
+template  = template-r16-tests template-tests template-gnu template-release
+
+# ── templates: left wins when a mode lists several, so the role template (lib, tests) comes first ──
+[template-base]
+src             = src/lib/
+exclude_dirs    = $EXDIRS
+obj_dir         = obj/
+mod_dir         = mod/
+cflags_heritage = True
+colors          = True
+jobs            = 8
+
+[template-gnu]
+template = template-base
+compiler = gnu
+cflags   = -c $STD_GNU
+
+[template-nvf]
+template = template-base
+compiler = nvfortran
+cflags   = -c
+
+[template-intel]
+template = template-base
+compiler = intel_nextgen
+cflags   = -c $STD_INT $FP_INT
+
+[template-lfortran]
+template = template-base
+compiler = lfortran
+cflags   = -c --cpp --realloc-lhs-arrays
+
+[template-release]
+build_profile = release
+
+# ifx without the release profile: its -ipo writes IR objects that the link (FoBiS passes no -ipo to it) and a plain
+# ar archive cannot read
+[template-intel-release]
+cflags = -c -O3 $STD_INT $FP_INT
+
+[template-debug]
+build_profile = debug
+
+[template-lib-static]
+target    = src/lib/amos.F90
+mklib     = static
+output    = libamos.a
+
+[template-lib-shared]
+target    = src/lib/amos.F90
+mklib     = shared
+output    = libamos.so
+
+[template-r4]
+preproc = -D_R_P_IS_R4P
+
+[template-r4-tests]
+template  = template-r4
+build_dir = exe-r4/
+
+[template-r16-tests]
+preproc   = -DPENF_R16P -D_R_P_IS_R16P
+build_dir = exe-r16/
+
+[template-tests]
+src       = src/lib/ src/tests/
+build_dir = exe/
+
+# ── rules ────────────────────────────────────────────────────────────────────
+[rule-makecoverage]
+help   = Build the tests with coverage instrumentation and run them
+rule_1 = fobis clean --mode tests-gnu-coverage
+rule_2 = fobis build --mode tests-gnu-coverage
+rule_3 = bash scripts/run_tests.sh
+
+[rule-makecoverage-analysis]
+help   = Coverage analysis: the badge JSON in docs/public/coverage.json (what CI runs)
+rule_1 = fobis rule --ex makecoverage
+rule_2 = bash scripts/compute-coverage.sh
+
+[rule-makedoc]
+help   = Build the documentation: formal API + VitePress
+rule_1 = cd docs && npm install --no-audit --no-fund && npm run docs:build
+
+[rule-clean]
+help = Remove build products and documentation artefacts
+rule = rm -rf exe/ exe-r4/ exe-r16/ lib/ obj/ mod/ docs/api/ docs/.vitepress/dist/ docs/.vitepress/cache/ docs/public/coverage.json
