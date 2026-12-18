@@ -6,8 +6,6 @@ import logging
 from typing import TYPE_CHECKING
 
 from amos_vv.codegen.fortran_emitter import audit_fortran_source
-from amos_vv.codegen.mms_ns_ib import render_mms_ns_ib_module
-from amos_vv.codegen.mms_ns_periodic import render_mms_ns_periodic_module
 from amos_vv.exceptions import CodegenParityError
 
 if TYPE_CHECKING:
@@ -25,9 +23,14 @@ def registered_targets() -> dict[str, Callable[[], str]]:
     dict[str, Callable[[], str]]
         Mapping `{relative_f90_path: generator_callable}`.
     """
+    from amos_vv.codegen.mms_ns_ib import render_mms_ns_ib_module
+    from amos_vv.codegen.mms_ns_periodic import render_mms_ns_periodic_module
+    from amos_vv.exact.compressible_bl import render_ode_bl_module
+
     return {
         "src/lib/amos_mms_ns_periodic.F90": render_mms_ns_periodic_module,
         "src/lib/amos_mms_ns_ib.F90": render_mms_ns_ib_module,
+        "src/lib/amos_ode_bl.F90": render_ode_bl_module,
     }
 
 

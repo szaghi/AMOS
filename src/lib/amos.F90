@@ -41,6 +41,19 @@ use amos_mms_ns_ib,       only : amos_mms_ns_ib_primitive_grads, &
                                  amos_mms_ns_ib_cell_avg, &
                                  amos_mms_ns_ib_surface_traction, &
                                  amos_mms_ns_ib_exact_sphere_loads
+use amos_ode_bl,          only : AMOS_BL_N_MODES, AMOS_BL_N_PANELS, AMOS_BL_N_COEFF, &
+                                 AMOS_BL_M0P5_SUTH_ADI, AMOS_BL_M0P5_SUTH_ISO, &
+                                 AMOS_BL_M0P5_POW_ADI, AMOS_BL_M0P5_POW_ISO, &
+                                 AMOS_BL_M2P0_SUTH_ADI, AMOS_BL_M2P0_SUTH_ISO, &
+                                 AMOS_BL_M2P0_POW_ADI, AMOS_BL_M2P0_POW_ISO, &
+                                 AMOS_BL_M4P0_SUTH_ADI, AMOS_BL_M4P0_SUTH_ISO, &
+                                 AMOS_BL_M4P0_POW_ADI, AMOS_BL_M4P0_POW_ISO, &
+                                 AMOS_BL_CROCCO_M2P0_SUTH_ADI, AMOS_BL_CROCCO_M4P0_POW_ISO, &
+                                 AMOS_BL_BLASIUS_M0P5_CONST_ADI, &
+                                 amos_ode_bl_find_mode, amos_ode_bl_frame, &
+                                 amos_ode_bl_wall_metadata, amos_ode_bl_similarity, &
+                                 amos_ode_bl_primitive, amos_ode_bl_state, &
+                                 amos_ode_bl_cell_avg
 implicit none
 private
 
@@ -75,4 +88,16 @@ public :: amos_mms_ns_ib_source
 public :: amos_mms_ns_ib_cell_avg
 public :: amos_mms_ns_ib_surface_traction
 public :: amos_mms_ns_ib_exact_sphere_loads
+public :: AMOS_BL_N_MODES, AMOS_BL_N_PANELS, AMOS_BL_N_COEFF
+public :: AMOS_BL_M0P5_SUTH_ADI, AMOS_BL_M0P5_SUTH_ISO
+public :: AMOS_BL_M0P5_POW_ADI, AMOS_BL_M0P5_POW_ISO
+public :: AMOS_BL_M2P0_SUTH_ADI, AMOS_BL_M2P0_SUTH_ISO
+public :: AMOS_BL_M2P0_POW_ADI, AMOS_BL_M2P0_POW_ISO
+public :: AMOS_BL_M4P0_SUTH_ADI, AMOS_BL_M4P0_SUTH_ISO
+public :: AMOS_BL_M4P0_POW_ADI, AMOS_BL_M4P0_POW_ISO
+public :: AMOS_BL_CROCCO_M2P0_SUTH_ADI, AMOS_BL_CROCCO_M4P0_POW_ISO
+public :: AMOS_BL_BLASIUS_M0P5_CONST_ADI
+public :: amos_ode_bl_find_mode, amos_ode_bl_frame
+public :: amos_ode_bl_wall_metadata, amos_ode_bl_similarity
+public :: amos_ode_bl_primitive, amos_ode_bl_state, amos_ode_bl_cell_avg
 endmodule amos

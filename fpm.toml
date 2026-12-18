@@ -50,3 +50,8 @@ main = "amos_test_mms_ns_periodic.F90"
 name = "amos_test_mms_ns_ib"
 source-dir = "src/tests"
 main = "amos_test_mms_ns_ib.F90"
+
+[[test]]
+name = "amos_test_ode_bl"
+source-dir = "src/tests"
+main = "amos_test_ode_bl.F90"

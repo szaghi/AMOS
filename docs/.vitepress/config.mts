@@ -77,6 +77,7 @@ export default withMermaid({
         text: 'Verification Catalog',
         items: [
           { text: 'Curved IB NS MMS',   link: '/verification/mms-ns-ib' },
+          { text: 'Tilted Compressible BL', link: '/verification/compressible-bl' },
         ],
       },
       {

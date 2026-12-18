@@ -1,0 +1,50 @@
+# Canonical V2 exact similarity-BVP gate for 3-D-tilted supersonic compressible boundary layers (plan #1, step 2.2)
+
+[gate]
+id = "flume.tilted_compressible_bl"
+title = "3-D-Tilted Supersonic Compressible Blasius & Crocco-Busemann Sharp-IB Similarity Gate"
+tier_kind = "V2"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Evaluates downstream self-similar laminar boundary-layer stations (Re_x >= 5e3) away from the leading-edge Navier-Stokes non-similarity zone.",
+  "Laminar regime only; Tollmien-Schlichting / Mack second-mode transition and turbulent closures are outside this V2 similarity statement.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "alpha_rot",
+  "beta_rot",
+  "skin_cells",
+]
+
+[[assertions]]
+name = "bulk_streamwise_velocity_order"
+kind = "zone_order"
+zone = "bulk"
+field = "u"
+metric = "l2"
+exact_oracle = "u_exact"
+min_order = 1.95
+
+[[assertions]]
+name = "ib_skin_wall_shear_temperature_order"
+kind = "zone_order"
+zone = "ib_skin"
+field = "temp"
+metric = "l2"
+exact_oracle = "temp_exact"
+min_order = 1.90
+
+[[assertions]]
+name = "finest_temperature_l2_bound"
+kind = "zone_bound"
+zone = "all_fluid"
+field = "temp"
+metric = "l2"
+exact_oracle = "temp_exact"
+max_error = 5.0e-3
+u_ref = 5.0e-14

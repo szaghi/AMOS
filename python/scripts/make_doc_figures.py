@@ -32,6 +32,12 @@ from amos_vv.codegen.mms_ns_ib import (  # noqa: E402
     NsIbParams,
     exact_sphere_loads_python,
 )
+from amos_vv.exact.compressible_bl import (  # noqa: E402
+    BL_PRESET_CATALOG,
+    GAMMA_BL,
+    eval_piecewise_clenshaw_python,
+    solve_compressible_bl_bvp,
+)
 from amos_vv.observables.norms import (  # noqa: E402
     _analytic_field,
     _planted_field_generator,
@@ -373,9 +379,100 @@ def generate_mms_ns_sphere(out_dir: Path, check_only: bool = False) -> list[str]
     return written
 
 
+def _render_compressible_bl_theme(theme: str) -> bytes:
+    """Render two-panel `compressible-bl` similarity profiles and Crocco-Busemann / Clenshaw residual figure."""
+    pal = PALETTES[theme]
+    # Modes: M=0.5 Suth Adi (1), M=2.0 Suth Adi (5), M=4.0 Suth Adi (9), M=4.0 Suth Iso Tw=2 (10)
+    by_id = {p.mode_id: solve_compressible_bl_bvp(p) for p in BL_PRESET_CATALOG if p.mode_id in {1, 5, 9, 10, 13, 14}}
+    zetas = np.linspace(0.0, 12.0, 320, dtype=np.float64)
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_prof, ax_cb) = plt.subplots(1, 2, figsize=(11.4, 4.8), facecolor=pal["bg"])
+
+    ax_prof.set_facecolor(pal["panel"])
+    curves = [
+        (1, pal["bc"], "-", "M = 0.5 adiabatic"),
+        (5, pal["bulk"], "-", "M = 2.0 adiabatic"),
+        (9, pal["seam"], "-", "M = 4.0 adiabatic"),
+        (10, pal["ib"], "--", "M = 4.0 isothermal (T_w = 2 T_inf)"),
+    ]
+    for mid, col, ls, lbl in curves:
+        sol = by_id[mid]
+        g_z = eval_piecewise_clenshaw_python(zetas, sol.knots, sol.coeff_g)
+        u_z = eval_piecewise_clenshaw_python(zetas, sol.knots, sol.coeff_u)
+        ax_prof.plot(g_z, zetas, ls, color=col, linewidth=2.1, label=f"T/T_inf: {lbl}")
+        ax_prof.plot(u_z, zetas, ":", color=col, linewidth=1.3, alpha=0.85)
+
+    ax_prof.set_xlim(0.0, 3.85)
+    ax_prof.set_ylim(0.0, 12.0)
+    ax_prof.grid(True, color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_prof.set_title(
+        "Sutherland Boundary-Layer Profiles (solid T/T_inf, dotted u/U_inf)", color=pal["ink"], fontsize=10.5, pad=10
+    )
+    ax_prof.set_xlabel("Dimensionless temperature T/T_inf & velocity u_s/U_inf", color=pal["ink"], fontsize=9.8)
+    ax_prof.set_ylabel("Scaled physical normal coordinate zeta", color=pal["ink"], fontsize=9.8)
+    ax_prof.tick_params(colors=pal["muted"], labelsize=8.5)
+    leg_l = ax_prof.legend(
+        loc="upper right", fontsize=7.9, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_l.get_frame().set_alpha(0.94)
+
+    ax_cb.set_facecolor(pal["panel"])
+    s_cb_adi = by_id[13]
+    s_cb_iso = by_id[14]
+    ec_2 = 0.5 * (GAMMA_BL - 1.0) * (2.0**2)
+    ec_4 = 0.5 * (GAMMA_BL - 1.0) * (4.0**2)
+    u13 = eval_piecewise_clenshaw_python(zetas, s_cb_adi.knots, s_cb_adi.coeff_u)
+    g13 = eval_piecewise_clenshaw_python(zetas, s_cb_adi.knots, s_cb_adi.coeff_g)
+    g13_cb = 1.0 + ec_2 * (1.0 - u13 * u13)
+    u14 = eval_piecewise_clenshaw_python(zetas, s_cb_iso.knots, s_cb_iso.coeff_u)
+    g14 = eval_piecewise_clenshaw_python(zetas, s_cb_iso.knots, s_cb_iso.coeff_g)
+    g14_cb = 2.0 + (1.0 - 2.0 + ec_4) * u14 - ec_4 * (u14 * u14)
+
+    err13 = np.maximum(np.abs(g13 - g13_cb), 1.0e-16)
+    err14 = np.maximum(np.abs(g14 - g14_cb), 1.0e-16)
+    ax_cb.semilogy(zetas, err13, "-", color=pal["bulk"], linewidth=1.9, label="Pr=1 M=2.0 Suth adiabatic |g - g_CB|")
+    ax_cb.semilogy(zetas, err14, "--", color=pal["ib"], linewidth=1.9, label="Pr=1 M=4.0 Power isothermal |g - g_CB|")
+    ax_cb.axhline(5.0e-14, color=pal["seam"], linestyle=":", linewidth=1.3, label="5e-14 Clenshaw gate bound")
+    ax_cb.set_xlim(0.0, 12.0)
+    ax_cb.set_ylim(5.0e-17, 1.0e-12)
+    ax_cb.grid(True, which="both", color=pal["grid"], linestyle=":", linewidth=0.6, alpha=0.55)
+    ax_cb.set_title("Clenshaw vs Exact Crocco-Busemann Enthalpy Integral", color=pal["ink"], fontsize=10.5, pad=10)
+    ax_cb.set_xlabel("Scaled physical normal coordinate zeta", color=pal["ink"], fontsize=9.8)
+    ax_cb.set_ylabel("Pointwise discrepancy |T/T_inf - T_CB/T_inf|", color=pal["ink"], fontsize=9.8)
+    ax_cb.tick_params(which="both", colors=pal["muted"], labelsize=8.5)
+    leg_r = ax_cb.legend(
+        loc="upper right", fontsize=8.0, facecolor=pal["panel"], edgecolor=pal["grid"], labelcolor=pal["ink"]
+    )
+    leg_r.get_frame().set_alpha(0.94)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_compressible_bl(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `compressible-bl-light.png` and `compressible-bl-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"compressible-bl-{theme}.png"
+        png_bytes = _render_compressible_bl_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
+    "compressible-bl": generate_compressible_bl,
 }
 
 
