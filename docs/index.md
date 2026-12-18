@@ -3,21 +3,144 @@ layout: home
 
 hero:
   name: AMOS
-  text: Analytical, Manufactured and Orthogonal Solutions
-  tagline: The metrological plumb line for HPC solvers — pure device-callable Fortran truths paired with a Python reference factory and Comparator-sealed V&V harness
+  text: "Measure the solver against the plumb line, on every CPU and GPU"
+  tagline: "Analytical, Manufactured and Orthogonal Solutions: verified reference solutions, manufactured sources and V&V oracles for HPC, in modern Fortran and Python."
+  image:
+    light: /logo.svg
+    dark: /logo-dark.svg
+    alt: "AMOS (Analytical, Manufactured and Orthogonal Solutions), a bowed sumi wall judged against a taut plumb line and conical sagefuri bob in Hisui jade"
   actions:
     - theme: brand
+      text: Quick start
+      link: /guide/quickstart
+    - theme: alt
       text: Guide
       link: /guide/
+    - theme: alt
+      text: API
+      link: /api/
+    - theme: alt
+      text: Roadmap (#1)
+      link: https://github.com/szaghi/AMOS/issues/1
     - theme: alt
       text: View on GitHub
       link: https://github.com/szaghi/AMOS
 
 features:
-  - title: Fortran Truth (CPU & GPU)
-    details: Symbolic level-set MMS sources, exact analytical fields and piecewise Chebyshev Clenshaw ODE/BVP truths compiled as pure, !$acc routine seq and !$omp declare target kernels.
-  - title: Python Truth Factory & Vault
-    details: Strict-FP64 pseudo-spectral companion solvers, 10^-15 ODE/Chebyshev generators and physics-audited HDF5 reference packs separated cleanly from the Fortran build tree.
-  - title: Comparator-Sealed V&V Gates
-    details: Self-tested AMR observable operators and a four-tier (V0–V3) gate engine enforcing frozen specifications and machine-readable provenance certificates.
+  - icon:
+      light: /icons/fortran-gpu.svg
+      dark: /icons/fortran-gpu-dark.svg
+      width: 44
+      height: 44
+    title: Fortran Truth on CPU and GPU
+    details: "Zero-dependency, pure, acc routine seq and omp declare target kernels compiled directly into your solver loops, with no runtime file I/O or mutable device state."
+    link: /guide/
+    linkText: Overview
+  - icon:
+      light: /icons/clenshaw.svg
+      dark: /icons/clenshaw-dark.svg
+      width: 44
+      height: 44
+    title: Piecewise Clenshaw and Gauss-4
+    details: "1-D ODE, BVP and Chebyshev stability truths projected to compile-time Clenshaw coefficients, evaluated to 10^-14 pointwise or as 8th-order cell averages."
+    link: /guide/quickstart
+    linkText: Quick start
+  - icon:
+      light: /icons/levelset-mms.svg
+      dark: /icons/levelset-mms-dark.svg
+      width: 44
+      height: 44
+    title: Curved Level-Set MMS
+    details: "Symbolic manufactured solutions whose fields satisfy homogeneous no-slip, isothermal and adiabatic conditions identically on curved immersed surfaces phi(x) = 0."
+    link: /guide/
+    linkText: Architecture
+  - icon:
+      light: /icons/spectral.svg
+      dark: /icons/spectral-dark.svg
+      width: 44
+      height: 44
+    title: Orthogonal Spectral Companions
+    details: "Strict-FP64 pseudo-spectral 3-D visco-resistive MHD and 1D3V continuum Vlasov-Maxwell micro-solvers generating independent converged reference budgets."
+    link: /guide/
+    linkText: Python Truth
+  - icon:
+      light: /icons/vault.svg
+      dark: /icons/vault-dark.svg
+      width: 44
+      height: 44
+    title: Physics-Audited Reference Vault
+    details: "Compact HDF5 + TOML external DNS and experimental packs gated at ingestion by automated equation-of-state, Rankine-Hugoniot and integral checks."
+    link: /guide/
+    linkText: Vault contract
+  - icon:
+      light: /icons/comparator.svg
+      dark: /icons/comparator-dark.svg
+      width: 44
+      height: 44
+    title: Comparator-Sealed V0-V3 Gates
+    details: "Self-tested AMR topological zone observables and a four-tier gate runner enforcing frozen specifications, zero skipped checks and provenance certificates."
+    link: /guide/contributing
+    linkText: Contributing
 ---
+
+<script setup>
+import { VPTeamMembers } from 'vitepress/theme-without-fonts'
+
+const authors = [
+  {
+    avatar: 'https://github.com/szaghi.png',
+    name: 'Stefano Zaghi',
+    title: 'Chief Yak Shaver & Keeper of the Plumb Line',
+    desc: 'Named a V&V authority after a prophet with a plumb bob so neither solver nor agent could bend the reference to fit the wall.',
+    links: [{ icon: 'github', link: 'https://github.com/szaghi' }],
+  },
+]
+</script>
+
+## Quick start
+
+::: code-group
+
+```bash [Fortran build & test]
+git clone https://github.com/szaghi/AMOS && cd AMOS
+fobis fetch                                                   # PENF into src/third_party/
+fobis build --mode static-gnu                                 # lib/gnu/static/libamos.a
+fobis build --mode tests-gnu && bash scripts/run_tests.sh     # Fortran test suite
+```
+
+```bash [Python Truth & Harness]
+make -C python dev
+make -C python test
+make -C python lint
+```
+
+```ini [FoBiS dependency]
+[dependencies]
+deps_dir = src/third_party
+PENF     = https://github.com/szaghi/PENF :: branch=master
+AMOS     = https://github.com/szaghi/AMOS :: branch=main
+```
+
+```toml [fpm dependency]
+[dependencies]
+AMOS = { git = "https://github.com/szaghi/AMOS", branch = "main" }
+```
+
+:::
+
+## Authors
+
+<VPTeamMembers size="medium" :members="authors" />
+
+## License
+
+AMOS is available under your choice of license:
+
+| License | SPDX | File |
+|---|---|---|
+| GNU General Public License v3 | `GPL-3.0-or-later` | [LICENSE.gpl3.md](https://github.com/szaghi/AMOS/blob/main/LICENSE.gpl3.md) |
+| BSD 2-Clause | `BSD-2-Clause` | [LICENSE.bsd-2.md](https://github.com/szaghi/AMOS/blob/main/LICENSE.bsd-2.md) |
+| BSD 3-Clause | `BSD-3-Clause` | [LICENSE.bsd-3.md](https://github.com/szaghi/AMOS/blob/main/LICENSE.bsd-3.md) |
+| MIT | `MIT` | [LICENSE.mit.md](https://github.com/szaghi/AMOS/blob/main/LICENSE.mit.md) |
+
+© [Stefano Zaghi](https://github.com/szaghi)
