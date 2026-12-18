@@ -1,0 +1,62 @@
+# Canonical V3 validation gate against Chapelier et al. (2024) / Lusher & Sandham (2021) supersonic TGV (plan #1, step 3.4)
+
+[gate]
+id = "flume.chapelier_tgv_m1p25"
+title = "Chapelier et al. (2024) / Lusher & Sandham (2021) Supersonic Taylor-Green Vortex Gate (M_0 = 1.25, Re = 1600)"
+tier_kind = "V3"
+application = "flume"
+expected_assertions = 4
+skin_cells = 2
+levelset_field = "phi"
+delta_model = 5.0e-4
+scope_exclusions = [
+  "Validates single-species ideal-gas compressible Sutherland Navier-Stokes/hydro-limit MHD (gamma = 1.4, Pr = 0.71, S/T_ref = 0.4042) at M_0 = 1.25, Re = 1600 against the 2048^3 6th-order TENO reference of Chapelier et al. (2024, Phys. Fluids 36:055146).",
+  "Explicitly annotates unresolved first-peak shocklet uncertainty u_ref = 3.63e-4 (between 1024^3 and 2048^3 at t ~ 2.6, where shocklets continue sharpening until molecular viscosity resolves them) separately from converged large-scale E_k (u_ref = 1.39e-4) and solenoidal eps_s (u_ref = 2.24e-5).",
+  "Declares delta_model = 5.0e-4 covering implicit-LES subgrid/shock-capturing model discrepancy on finite-resolution grids without explicit SGS closure.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "delta_model",
+  "u_ref",
+  "s_suth",
+]
+
+[[assertions]]
+name = "final_kinetic_energy_vs_teno6_2048"
+kind = "vault_observable"
+vault_pack = "external/chapelier_tgv"
+dataset = "m1p25_re1600_final_e_kin"
+field = "e_kin_obs"
+reduction = "mean"
+tolerance = 1.5e-3
+u_ref = 1.4e-4
+
+[[assertions]]
+name = "peak_solenoidal_dissipation_vs_teno6_2048"
+kind = "vault_observable"
+vault_pack = "external/chapelier_tgv"
+dataset = "m1p25_re1600_peak_eps_s"
+field = "peak_eps_s_obs"
+reduction = "max"
+tolerance = 1.2e-3
+u_ref = 2.5e-5
+
+[[assertions]]
+name = "first_shocklet_dilatational_peak_with_unresolved_uref"
+kind = "vault_observable"
+vault_pack = "external/chapelier_tgv"
+dataset = "m1p25_re1600_peak1_eps_d"
+field = "peak1_eps_d_obs"
+reduction = "max"
+tolerance = 4.0e-4
+u_ref = 3.65e-4
+
+[[assertions]]
+name = "total_energy_conservation_drift"
+kind = "history_drift"
+history_suffix = "turbulence_history.dat"
+column = "e_tot"
+max_drift = 1.0e-5
+ref_scale = 1.20

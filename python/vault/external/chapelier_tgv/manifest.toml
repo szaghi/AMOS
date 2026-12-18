@@ -1,0 +1,50 @@
+# Audited external DNS reference pack for subsonic & supersonic compressible Taylor-Green vortex (plan #1, step 3.4)
+# Note on unresolved shocklet uncertainty: in m1p25_re1600 (Re=1600, M_0=1.25, OpenSBLI TENO6 up to 2048^3),
+# kinetic energy (max |dE_k| = 1.39e-4) and solenoidal dissipation (max |deps_s| = 2.24e-5) are mesh-converged,
+# whereas the first dilatational shocklet peak at t ~ 2.6 is NOT mesh-converged even at 2048^3
+# (max_t |eps_d_2048 - eps_d_1024| = 3.63e-4 against peak1 eps_d_2048 = 1.14e-3, 31.7% unresolved shocklet jump;
+# recorded explicitly in `m1p25_re1600/u_ref_eps_d_shocklet_t`).
+
+[pack]
+id = "chapelier_tgv"
+category = "external"
+title = "Chapelier et al. (2024) & Lusher & Sandham (2021) Compressible Taylor-Green Vortex Multi-Code & 2048^3 TENO6 Reference Pack"
+citation = "Chapelier, Lusher, Van Noordt et al., Phys. Fluids 36:055146 (2024) [doi:10.1063/5.0206359]; Lusher & Sandham, J. Comput. Phys. 428:110073 (2021) [doi:10.1016/j.jcp.2020.110073]"
+llm_wiki = "turbulence-modelling/benchmarks/taylor-green-vortex"
+u_ref = 3.0e-4
+max_size_kb = 200.0
+sha256_h5 = "fbb7f4961f56b7da374db66a288206762954e598dd6a5b0caba401f9d1dbde12"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "m1p25_re1600/time"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "m1p25_re1600/resolutions"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "m0p5_re500/time"
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "m1p25_re1600/e_kin"
+min_value = 0.02
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "m1p25_re1600/eps_s"
+min_value = 4.0e-4
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "m0p5_re500/e_kin"
+min_value = 0.05
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "m0p5_re500/time"
+total_energy = "m0p5_re500/e_kin"
+dissipation_rate = "m0p5_re500/total_dissipation_rate"
+tolerance = 2.38e-02

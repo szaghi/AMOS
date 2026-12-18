@@ -23,12 +23,25 @@ if TYPE_CHECKING:
         observed_order,
         run_norms_self_test,
     )
+    from amos_vv.observables.turbulence_mhd import (
+        MhdTurbulenceObservables,
+        MhdTurbulenceTransport,
+        TurbulenceMhdSelfTestReport,
+        compute_mhd_shell_spectra,
+        compute_mhd_turbulence_observables,
+        run_turbulence_mhd_self_test,
+    )
 
 __all__ = [
     "IbWakeSelfTestReport",
+    "MhdTurbulenceObservables",
+    "MhdTurbulenceTransport",
     "NormsSelfTestReport",
     "SphereSurfaceLoads",
+    "TurbulenceMhdSelfTestReport",
     "ZoneNormResult",
+    "compute_mhd_shell_spectra",
+    "compute_mhd_turbulence_observables",
     "compute_recirculation_length",
     "compute_shock_standoff",
     "compute_sphere_surface_loads",
@@ -39,6 +52,7 @@ __all__ = [
     "observed_order",
     "run_ib_wake_self_test",
     "run_norms_self_test",
+    "run_turbulence_mhd_self_test",
 ]
 
 _NORMS_EXPORTS = frozenset(
@@ -63,6 +77,16 @@ _IB_WAKE_EXPORTS = frozenset(
         "run_ib_wake_self_test",
     }
 )
+_TURBULENCE_MHD_EXPORTS = frozenset(
+    {
+        "MhdTurbulenceObservables",
+        "MhdTurbulenceTransport",
+        "TurbulenceMhdSelfTestReport",
+        "compute_mhd_shell_spectra",
+        "compute_mhd_turbulence_observables",
+        "run_turbulence_mhd_self_test",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -75,4 +99,8 @@ def __getattr__(name: str) -> Any:
         from amos_vv.observables import ib_wake
 
         return getattr(ib_wake, name)
+    if name in _TURBULENCE_MHD_EXPORTS:
+        from amos_vv.observables import turbulence_mhd
+
+        return getattr(turbulence_mhd, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -876,6 +876,109 @@ def generate_mhd_tgv_budgets(out_dir: Path, check_only: bool = False) -> list[st
     return written
 
 
+def _render_chapelier_tgv_theme(theme: str) -> bytes:
+    """Render two-panel `chapelier-tgv` figure from audited `external/chapelier_tgv` vector-extracted DNS pack."""
+    pal = PALETTES[theme]
+    h5_path = REPO_ROOT / "python" / "vault" / "external" / "chapelier_tgv" / "data.h5"
+
+    with h5py.File(h5_path, "r") as h5:
+        t125 = np.asarray(h5["m1p25_re1600/time"][()], dtype=np.float64)
+        es_64 = np.asarray(h5["m1p25_re1600/eps_s_64"][()], dtype=np.float64)
+        es_128 = np.asarray(h5["m1p25_re1600/eps_s_128"][()], dtype=np.float64)
+        es_256 = np.asarray(h5["m1p25_re1600/eps_s_256"][()], dtype=np.float64)
+        es_512 = np.asarray(h5["m1p25_re1600/eps_s_512"][()], dtype=np.float64)
+        es_2048 = np.asarray(h5["m1p25_re1600/eps_s_2048"][()], dtype=np.float64)
+
+        ed_128 = np.asarray(h5["m1p25_re1600/eps_d_128"][()], dtype=np.float64)
+        ed_256 = np.asarray(h5["m1p25_re1600/eps_d_256"][()], dtype=np.float64)
+        ed_512 = np.asarray(h5["m1p25_re1600/eps_d_512"][()], dtype=np.float64)
+        ed_1024 = np.asarray(h5["m1p25_re1600/eps_d_1024"][()], dtype=np.float64)
+        ed_2048 = np.asarray(h5["m1p25_re1600/eps_d_2048"][()], dtype=np.float64)
+        u_ed = np.asarray(h5["m1p25_re1600/u_ref_eps_d_shocklet_t"][()], dtype=np.float64)
+
+        t05 = np.asarray(h5["m0p5_re500/time"][()], dtype=np.float64)
+        es_05 = np.asarray(h5["m0p5_re500/eps_s"][()], dtype=np.float64)
+        u_es_05 = np.asarray(h5["m0p5_re500/u_ref_eps_s_t"][()], dtype=np.float64)
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_sol, ax_dil) = plt.subplots(1, 2, figsize=(11.6, 5.0), facecolor=pal["bg"])
+
+    ax_sol.set_facecolor(pal["panel"])
+    ax_sol.plot(t125, 1.0e3 * es_2048, color=pal["ink"], lw=2.2, label=r"$M_0=1.25$ TENO6 $2048^3$")
+    ax_sol.plot(t125, 1.0e3 * es_512, color=pal["bulk"], lw=1.7, ls="--", label=r"$M_0=1.25$ TENO6 $512^3$")
+    ax_sol.plot(t125, 1.0e3 * es_256, color=pal["seam"], lw=1.6, ls="-.", label=r"$M_0=1.25$ TENO6 $256^3$")
+    ax_sol.plot(t125, 1.0e3 * es_128, color=pal["bc"], lw=1.5, ls=":", label=r"$M_0=1.25$ TENO6 $128^3$")
+    ax_sol.plot(t125, 1.0e3 * es_64, color=pal["muted"], lw=1.2, ls=":", label=r"$M_0=1.25$ TENO6 $64^3$")
+    ax_sol.plot(t05, 1.0e3 * es_05, color=pal["ib"], lw=2.0, label=r"$M_0=0.5, Re=500$ (7-code)")
+    ax_sol.fill_between(
+        t05,
+        1.0e3 * (es_05 - u_es_05),
+        1.0e3 * (es_05 + u_es_05),
+        color=pal["ib"],
+        alpha=0.25,
+    )
+    ax_sol.set_xlim(0.0, 20.0)
+    ax_sol.set_ylim(0.0, 12.8)
+    ax_sol.set_xlabel(r"Convective time $t\,U_0 / L$", color=pal["ink"])
+    ax_sol.set_ylabel(r"Solenoidal dissipation $10^3 \times \varepsilon_s$", color=pal["ink"])
+    ax_sol.set_title(r"Chapelier et al. (2024) Solenoidal Dissipation Convergence", color=pal["ink"], fontsize=11)
+    ax_sol.tick_params(colors=pal["muted"])
+    ax_sol.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_sol.legend(loc="upper right", fontsize=7.4, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    ax_dil.set_facecolor(pal["panel"])
+    ax_dil.fill_between(
+        t125,
+        1.0e3 * np.maximum(ed_2048 - u_ed, 0.0),
+        1.0e3 * (ed_2048 + u_ed),
+        color=pal["ib"],
+        alpha=0.22,
+        label=r"Unresolved shocklet $\pm u_{\mathrm{ref}}(t)$",
+    )
+    ax_dil.plot(t125, 1.0e3 * ed_2048, color=pal["ink"], lw=2.1, label=r"TENO6 $2048^3$ (ref)")
+    ax_dil.plot(t125, 1.0e3 * ed_1024, color=pal["ib"], lw=1.7, ls="--", label=r"TENO6 $1024^3$")
+    ax_dil.plot(t125, 1.0e3 * ed_512, color=pal["bulk"], lw=1.6, ls="-.", label=r"TENO6 $512^3$")
+    ax_dil.plot(t125, 1.0e3 * ed_256, color=pal["seam"], lw=1.5, ls=":", label=r"TENO6 $256^3$")
+    ax_dil.plot(t125, 1.0e3 * ed_128, color=pal["bc"], lw=1.3, ls=":", label=r"TENO6 $128^3$")
+    ax_dil.set_xlim(0.0, 20.0)
+    ax_dil.set_xlabel(r"Convective time $t\,U_0 / L$", color=pal["ink"])
+    ax_dil.set_ylabel(r"Dilatational dissipation $10^3 \times \varepsilon_d$", color=pal["ink"])
+    ax_dil.set_title(
+        r"Supersonic Shocklet Dissipation ($M_0=1.25, Re=1600$)",
+        color=pal["ink"],
+        fontsize=11,
+    )
+    ax_dil.tick_params(colors=pal["muted"])
+    ax_dil.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_dil.legend(loc="upper right", fontsize=8.1, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_chapelier_tgv(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `chapelier-tgv-light.png` and `chapelier-tgv-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"chapelier-tgv-{theme}.png"
+        png_bytes = _render_chapelier_tgv_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
@@ -883,6 +986,7 @@ FIGURES = {
     "nagata-sphere": generate_nagata_sphere,
     "becker-mhd": generate_becker_mhd,
     "mhd-tgv-budgets": generate_mhd_tgv_budgets,
+    "chapelier-tgv": generate_chapelier_tgv,
 }
 
 

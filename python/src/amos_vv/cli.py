@@ -12,6 +12,7 @@ from amos_vv.harness.runner import evaluate_gate
 from amos_vv.harness.schema import load_gate_spec
 from amos_vv.observables.ib_wake import run_ib_wake_self_test
 from amos_vv.observables.norms import run_norms_self_test
+from amos_vv.observables.turbulence_mhd import run_turbulence_mhd_self_test
 from amos_vv.vault_audit.auditor import audit_all_packs
 
 DEFAULT_AMOS_REPO = Path(__file__).resolve().parents[3]
@@ -90,7 +91,7 @@ def _cmd_audit_vault(args: argparse.Namespace) -> int:
 
 def _cmd_self_test(args: argparse.Namespace) -> int:
     """Execute `amos self-test` across registered AMR observable operators."""
-    selected = ("norms", "ib_wake") if args.all else (args.operator,)
+    selected = ("norms", "ib_wake", "turbulence_mhd") if args.all else (args.operator,)
     try:
         for op_name in selected:
             if op_name == "norms":
@@ -106,6 +107,14 @@ def _cmd_self_test(args: argparse.Namespace) -> int:
                     f"amos self-test [ib_wake]: ok "
                     f"(p_cdp={ib_rep.p_obs_cdp:.4f}, p_cdv={ib_rep.p_obs_cdv:.4f}, "
                     f"p_nu={ib_rep.p_obs_nu:.4f}, rank_diff={ib_rep.max_rank_partition_diff:.2e})"
+                )
+            elif op_name == "turbulence_mhd":
+                tm_rep = run_turbulence_mhd_self_test()
+                print(
+                    f"amos self-test [turbulence_mhd]: ok "
+                    f"(uni_min={min(tm_rep.p_obs_uniform.values()):.4f}, "
+                    f"amr_min={min(tm_rep.p_obs_amr_2level.values()):.4f}, "
+                    f"rank_diff={tm_rep.max_rank_partition_diff:.2e})"
                 )
     except ObservableSelfTestError as exc:
         print(f"amos self-test: FAIL: {exc}", file=sys.stderr)
@@ -142,7 +151,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_st = sub.add_parser("self-test", help="Run analytical 2-level AMR self-tests for observable operators.")
     grp_st = p_st.add_mutually_exclusive_group(required=True)
     grp_st.add_argument("--all", action="store_true", help="Run all observable self-tests.")
-    grp_st.add_argument("--operator", choices=("norms", "ib_wake"), help="Run a single operator self-test.")
+    grp_st.add_argument(
+        "--operator",
+        choices=("norms", "ib_wake", "turbulence_mhd"),
+        help="Run a single operator self-test.",
+    )
 
     return parser
 
