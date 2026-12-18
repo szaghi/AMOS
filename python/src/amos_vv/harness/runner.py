@@ -104,6 +104,13 @@ def _resolve_exact_oracle(
             return out
 
         return _mie_dx
+    if oracle_spec == "fresnel_slab_t0_dx":
+
+        def _fresnel_dx(xx: np.ndarray, _yy: np.ndarray, _zz: np.ndarray) -> np.ndarray:
+            # Grounded PEC slab [0, 1] zero-mean electric displacement for rho(x) = sin(2 pi x):
+            return -np.cos(2.0 * np.pi * xx) / (2.0 * np.pi)
+
+        return _fresnel_dx
     return oracle_spec
 
 

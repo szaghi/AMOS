@@ -1,0 +1,47 @@
+# AMOS Comparator-sealed V1 verification gate: Magnetized/Unmagnetized Dispersive Cold-Plasma Fresnel Slab (`szaghi/AMOS#1` Step 4.2)
+
+[gate]
+id = "prism.fresnel_plasma_slab"
+title = "Dispersive Magnetized Cold-Plasma Fresnel Slab Transfer-Matrix & FLAIL t0 Elliptic Solve"
+tier_kind = "V1"
+application = "prism"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = ""
+escape_hatches_forbidden = [
+  "CFL and omega_dt_max",
+  "grounded PEC x-wall closure and singular Jx mean removal",
+  "probe locations and spectral floor",
+  "tolerances and min_order",
+]
+scope_exclusions = [
+  "Certifies linear cold-plasma dispersive propagation (Redheffer R(omega), T(omega), Appleton-Hartree Faraday rotation) and FLAIL uniform-grid D(G)_{2p} t0 elliptic initialization (szaghi/adam#105).",
+  "Warm kinetic Landau damping, particle shot noise, and relativistic ponderomotive nonlinearities are outside this cold-plasma Fresnel gate (see prism.pic_thermal_vlasov_convergence).",
+]
+
+[[assertions]]
+name = "fresnel_t0_dx_bulk_order"
+kind = "zone_order"
+zone = "bulk"
+field = "Dx"
+exact_oracle = "fresnel_slab_t0_dx"
+metric = "l2"
+min_order = 3.85
+last_pairs = 1
+
+[[assertions]]
+name = "fresnel_t0_dx_finest_bound"
+kind = "zone_bound"
+zone = "all_fluid"
+field = "Dx"
+exact_oracle = "fresnel_slab_t0_dx"
+metric = "l2"
+max_error = 2.0e-3
+
+[[assertions]]
+name = "fresnel_em_energy_drift"
+kind = "history_drift"
+history_suffix = "_history.dat"
+column = "em_energy"
+max_drift = 1.0e-6
+ref_scale = 1.0

@@ -5,6 +5,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from amos_vv.observables.em_spectral import (
+        EmSpectralSelfTestReport,
+        FresnelSpectralObservable,
+        extract_amr_transverse_plane_average,
+        extract_fresnel_rt_spectra,
+        read_prism_probe_trace,
+        run_em_spectral_self_test,
+    )
     from amos_vv.observables.ib_wake import (
         IbWakeSelfTestReport,
         SphereSurfaceLoads,
@@ -33,6 +41,8 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "EmSpectralSelfTestReport",
+    "FresnelSpectralObservable",
     "IbWakeSelfTestReport",
     "MhdTurbulenceObservables",
     "MhdTurbulenceTransport",
@@ -48,8 +58,12 @@ __all__ = [
     "compute_strouhal_number",
     "compute_zone_convergence",
     "compute_zone_norms",
+    "extract_amr_transverse_plane_average",
+    "extract_fresnel_rt_spectra",
     "neumaier_sum",
     "observed_order",
+    "read_prism_probe_trace",
+    "run_em_spectral_self_test",
     "run_ib_wake_self_test",
     "run_norms_self_test",
     "run_turbulence_mhd_self_test",
@@ -87,6 +101,16 @@ _TURBULENCE_MHD_EXPORTS = frozenset(
         "run_turbulence_mhd_self_test",
     }
 )
+_EM_SPECTRAL_EXPORTS = frozenset(
+    {
+        "EmSpectralSelfTestReport",
+        "FresnelSpectralObservable",
+        "extract_amr_transverse_plane_average",
+        "extract_fresnel_rt_spectra",
+        "read_prism_probe_trace",
+        "run_em_spectral_self_test",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -103,4 +127,8 @@ def __getattr__(name: str) -> Any:
         from amos_vv.observables import turbulence_mhd
 
         return getattr(turbulence_mhd, name)
+    if name in _EM_SPECTRAL_EXPORTS:
+        from amos_vv.observables import em_spectral
+
+        return getattr(em_spectral, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

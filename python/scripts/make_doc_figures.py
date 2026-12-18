@@ -52,11 +52,19 @@ from amos_vv.exact.em_coils_mie import (  # noqa: E402
     pec_cavity_coil_abj_python,
     pec_cavity_coil_ewald_j_python,
 )
+from amos_vv.exact.fresnel_plasma import (  # noqa: E402
+    ColdPlasmaLayer,
+    plasma_characteristic_frequencies,
+    redheffer_slab_rt,
+    solve_magnetized_faraday_slab,
+    synthesize_pulse_probes,
+)
 from amos_vv.exact.tearing_chebyshev import (  # noqa: E402
     TEARING_CATALOG,
     solve_tearing_preset,
     solve_tearing_spectral_n,
 )
+from amos_vv.observables.em_spectral import extract_fresnel_rt_spectra  # noqa: E402
 from amos_vv.observables.ib_wake import compute_sphere_surface_loads  # noqa: E402
 from amos_vv.observables.norms import (  # noqa: E402
     _analytic_field,
@@ -1145,6 +1153,180 @@ def generate_pec_cavity_coil(out_dir: Path, check_only: bool = False) -> list[st
     return written
 
 
+def _render_fresnel_slab_theme(theme: str) -> bytes:
+    """Render two-panel `fresnel-slab` figure (Redheffer R/L spectra + Appleton-Hartree Faraday rotation)."""
+    pal = PALETTES[theme]
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_rt, ax_far) = plt.subplots(1, 2, figsize=(11.6, 5.0), facecolor=pal["bg"])
+
+    wpe = 3.0
+    wce = 1.5
+    d_slab = 1.1
+    freqs = plasma_characteristic_frequencies(wpe, wce)
+    slab = [ColdPlasmaLayer(thickness=d_slab, omega_pe=wpe, omega_ce=wce)]
+    omegas = np.linspace(0.5, 9.5, 450, dtype=np.float64)
+    resp = solve_magnetized_faraday_slab(omegas, slab, c_light=1.0)
+    r_o, t_o = redheffer_slab_rt(omegas, slab, mode="O", c_light=1.0)
+    _ = r_o
+
+    # Probe time-trace synthesis & Fourier extraction overlay on O-mode
+    times = np.linspace(0.0, 80.0, 4096, endpoint=False, dtype=np.float64)
+    synth = synthesize_pulse_probes(
+        times=times,
+        probe_x=[-0.35, d_slab + 0.35],
+        layers=slab,
+        slab_x1=0.0,
+        x0_pulse=-1.6,
+        sigma_x=0.14,
+        mode="O",
+    )
+    obs = extract_fresnel_rt_spectra(
+        times=times,
+        e_front=synth["E"][0],
+        b_front=synth["B"][0],
+        e_rear=synth["E"][1],
+        b_rear=synth["B"][1],
+        x_front=-0.35,
+        x_rear=d_slab + 0.35,
+        slab_x1=0.0,
+        slab_x2=d_slab,
+        spectral_floor=0.02,
+    )
+    w_obs = obs.omega[obs.active_mask]
+    t2_obs = np.abs(obs.t_complex[obs.active_mask]) ** 2
+    sel = (w_obs >= 0.6) & (w_obs <= 9.3)
+    w_pts = w_obs[sel][::5]
+    t2_pts = t2_obs[sel][::5]
+
+    ax_rt.set_facecolor(pal["panel"])
+    ax_rt.axvline(freqs["omega_l"] / wpe, color=pal["seam"], lw=1.1, ls=":", alpha=0.85)
+    ax_rt.axvline(1.0, color=pal["bulk"], lw=1.1, ls=":", alpha=0.85)
+    ax_rt.axvline(freqs["omega_r"] / wpe, color=pal["ib"], lw=1.1, ls=":", alpha=0.85)
+    ax_rt.plot(
+        omegas / wpe,
+        np.abs(resp.t_left) ** 2,
+        color=pal["seam"],
+        lw=2.0,
+        label=r"$|T_L(\omega)|^2$ ($\omega_L$ cutoff)",
+    )
+    ax_rt.plot(
+        omegas / wpe, np.abs(t_o) ** 2, color=pal["bulk"], lw=2.1, label=r"$|T_O(\omega)|^2$ ($\omega_{pe}$ cutoff)"
+    )
+    ax_rt.plot(
+        w_pts / wpe,
+        t2_pts,
+        color=pal["bulk"],
+        lw=0.0,
+        marker="o",
+        ms=4.2,
+        label=r"Probe FFT $|T_{O,\mathrm{obs}}|^2$",
+    )
+    ax_rt.plot(
+        omegas / wpe,
+        np.abs(resp.t_right) ** 2,
+        color=pal["ib"],
+        lw=2.0,
+        ls="--",
+        label=r"$|T_R(\omega)|^2$ ($\omega_R$ cutoff)",
+    )
+    ax_rt.plot(
+        omegas / wpe,
+        resp.power_sum,
+        color=pal["bc"],
+        lw=1.5,
+        ls="-.",
+        label=r"$|R_{\mathrm{tot}}|^2 + |T_{\mathrm{tot}}|^2 \equiv 1$",
+    )
+    ax_rt.set_xlim(0.2, 3.15)
+    ax_rt.set_ylim(-0.04, 1.12)
+    ax_rt.set_xlabel(r"Normalized angular frequency $\omega / \omega_{pe}$", color=pal["ink"])
+    ax_rt.set_ylabel("Power transmittance & total unitarity", color=pal["ink"])
+    ax_rt.set_title(r"Magnetized Cold-Plasma Slab ($\Omega_{ce} / \omega_{pe} = 0.5$)", color=pal["ink"], fontsize=11)
+    ax_rt.tick_params(colors=pal["muted"])
+    ax_rt.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_rt.legend(loc="lower right", fontsize=7.7, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Right panel: Faraday rotation angle above R-cutoff (sharp Fabry-Perot vs Appleton-Hartree & smooth C^5 taper)
+    w_prop = np.linspace(freqs["omega_r"] * 1.03, 12.0, 260, dtype=np.float64)
+    resp_sharp = solve_magnetized_faraday_slab(w_prop, slab, c_light=1.0)
+
+    n_tap = 160
+    u_tap = -1.0 + 2.0 * (np.arange(n_tap, dtype=np.float64) + 0.5) / float(n_tap)
+    # Match integrated column int omega_pe^2 dx so high-frequency Faraday asymptotes coincide (5/16 -> 16/5 * d_slab):
+    d_tap = (16.0 / 5.0) * d_slab
+    taper = [
+        ColdPlasmaLayer(thickness=d_tap / n_tap, omega_pe=float(wpe * (np.cos(0.5 * np.pi * uv) ** 3)), omega_ce=wce)
+        for uv in u_tap
+    ]
+    resp_taper = solve_magnetized_faraday_slab(w_prop, taper, c_light=1.0)
+
+    ax_far.set_facecolor(pal["panel"])
+    ax_far.plot(
+        w_prop / wpe,
+        np.rad2deg(resp_sharp.faraday_angle_fp),
+        color=pal["ib"],
+        lw=2.0,
+        label=r"Sharp slab Fabry-Perot $\Delta\psi_{\mathrm{FP}}$",
+    )
+    ax_far.plot(
+        w_prop / wpe,
+        np.rad2deg(resp_sharp.faraday_angle_ah),
+        color=pal["ink"],
+        lw=1.7,
+        ls="--",
+        label=r"Sharp slab Appleton-Hartree $\Delta\psi_{\mathrm{AH}}$",
+    )
+    ax_far.plot(
+        w_prop / wpe,
+        np.rad2deg(resp_taper.faraday_angle_fp),
+        color=pal["bulk"],
+        lw=2.1,
+        label=r"Adiabatic $C^5$ taper Redheffer $\Delta\psi$",
+    )
+    ax_far.plot(
+        w_prop[::10] / wpe,
+        np.rad2deg(resp_taper.faraday_angle_ah[::10]),
+        color=pal["seam"],
+        lw=0.0,
+        marker="s",
+        ms=4.0,
+        label=r"Adiabatic $C^5$ Appleton-Hartree WKB",
+    )
+    ax_far.set_xlim(freqs["omega_r"] / wpe, 4.0)
+    ax_far.set_xlabel(r"Propagating frequency $\omega / \omega_{pe}$ ($\omega > \omega_R$)", color=pal["ink"])
+    ax_far.set_ylabel(r"Faraday polarization rotation $\Delta\psi(\omega)$ [deg]", color=pal["ink"])
+    ax_far.set_title("Fabry-Perot & Appleton-Hartree Faraday Rotation", color=pal["ink"], fontsize=11)
+    ax_far.tick_params(colors=pal["muted"])
+    ax_far.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_far.legend(loc="upper right", fontsize=7.9, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_fresnel_slab(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `fresnel-slab-light.png` and `fresnel-slab-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"fresnel-slab-{theme}.png"
+        png_bytes = _render_fresnel_slab_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
@@ -1154,6 +1336,7 @@ FIGURES = {
     "mhd-tgv-budgets": generate_mhd_tgv_budgets,
     "chapelier-tgv": generate_chapelier_tgv,
     "pec-cavity-coil": generate_pec_cavity_coil,
+    "fresnel-slab": generate_fresnel_slab,
 }
 
 
