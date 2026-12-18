@@ -67,6 +67,7 @@ export default withMermaid({
         text: 'Reference',
         items: [
           { text: 'Clenshaw & Gauss-4', link: '/reference/clenshaw' },
+          { text: 'SymPy Codegen',      link: '/reference/codegen' },
         ],
       },
       {

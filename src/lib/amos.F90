@@ -4,7 +4,7 @@ module amos
 !<
 !< Single entry module for Fortran clients (`use amos`): re-exports PENF integer/real kinds, the working real kind
 !< `R_P`, conservative state-vector indices, the POD `amos_params_t` contract, piecewise Chebyshev Clenshaw 1-D/radial
-!< evaluators, and 4-point Gauss-Legendre 1-D/2-D/3-D cell-average quadrature kernels.
+!< evaluators, 4-point Gauss-Legendre 1-D/2-D/3-D cell-average quadrature kernels, and generated manufactured solutions.
 use penf,                 only : I4P, I8P, R4P, R8P
 use amos_kind_parameters, only : R_P
 use amos_parameters,      only : AMOS_PI, AMOS_TWO_PI, AMOS_HALF_PI, AMOS_SQRT2, AMOS_SQRT3, &
@@ -26,6 +26,11 @@ use amos_clenshaw,        only : amos_clenshaw_eval_unit, amos_clenshaw_eval_d1_
                                  amos_gl4_reduce_1d, amos_gl4_reduce_2d, amos_gl4_reduce_3d, &
                                  amos_clenshaw_cell_avg_1d, amos_clenshaw_cell_avg_2d_oriented, &
                                  amos_clenshaw_cell_avg_3d_oriented
+use amos_mms_ns_periodic, only : amos_mms_ns_viscosity, &
+                                 amos_mms_ns_periodic_primitive, &
+                                 amos_mms_ns_periodic_state, &
+                                 amos_mms_ns_periodic_source, &
+                                 amos_mms_ns_periodic_cell_avg
 implicit none
 private
 
@@ -47,4 +52,9 @@ public :: amos_clenshaw_eval_radial, amos_project_axis_3d
 public :: amos_gl4_point, amos_gl4_weight
 public :: amos_gl4_reduce_1d, amos_gl4_reduce_2d, amos_gl4_reduce_3d
 public :: amos_clenshaw_cell_avg_1d, amos_clenshaw_cell_avg_2d_oriented, amos_clenshaw_cell_avg_3d_oriented
+public :: amos_mms_ns_viscosity
+public :: amos_mms_ns_periodic_primitive
+public :: amos_mms_ns_periodic_state
+public :: amos_mms_ns_periodic_source
+public :: amos_mms_ns_periodic_cell_avg
 endmodule amos

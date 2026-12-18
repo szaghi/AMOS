@@ -40,3 +40,8 @@ main = "amos_test_clenshaw.F90"
 name = "amos_test_device_core"
 source-dir = "src/tests"
 main = "amos_test_device_core.F90"
+
+[[test]]
+name = "amos_test_mms_ns_periodic"
+source-dir = "src/tests"
+main = "amos_test_mms_ns_periodic.F90"
