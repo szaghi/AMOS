@@ -81,6 +81,7 @@ export default withMermaid({
           { text: 'Nagata Sphere & IB Wakes', link: '/verification/nagata-sphere' },
           { text: 'Visco-Resistive MHD MMS', link: '/verification/mms-mhd' },
           { text: 'Becker Shock & Tearing MHD', link: '/verification/becker-tearing-mhd' },
+          { text: '3D Spectral MHD Companion', link: '/verification/spectral-mhd-companion' },
         ],
       },
       {

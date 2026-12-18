@@ -1,0 +1,41 @@
+# Orthogonal 3-D pseudo-spectral visco-resistive MHD budget pack (192^3 vs 256^3, plan #1, step 3.3)
+
+[pack]
+id = "mhd_ot3d_resolved"
+category = "orthogonal"
+title = "3-D Compressible Visco-Resistive Orszag-Tang Spectral Budget Pack (Re=Rm=250, M0=1.0, 192^3 vs 256^3)"
+generator = "amos_vv.spectral.mhd3d"
+llm_wiki = "turbulence-modelling/benchmarks/taylor-green-vortex"
+u_ref = 1.000e-14
+max_size_kb = 250.0
+sha256_h5 = "287e84c07c21e330e5f27466ad30dbbf97160013135ffcf1b42bcd76b61d1250"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "time"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "k_shells"
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "e_kin"
+min_value = 1.0e-6
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "e_mag"
+min_value = 1.0e-6
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "total_dissipation_rate"
+min_value = 1.0e-8
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "time"
+total_energy = "effective_mech_energy"
+dissipation_rate = "total_dissipation_rate"
+tolerance = 1.00e-07

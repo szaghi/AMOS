@@ -753,12 +753,136 @@ def generate_becker_mhd(out_dir: Path, check_only: bool = False) -> list[str]:
     return written
 
 
+def _render_mhd_tgv_budgets_theme(theme: str) -> bytes:
+    """Render two-panel `mhd-tgv-budgets` figure from certified `192^3` vs `256^3` orthogonal spectral MHD packs."""
+    pal = PALETTES[theme]
+    tgv_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "mhd_tgv_resolved" / "data.h5"
+    ot_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "mhd_ot3d_resolved" / "data.h5"
+
+    with h5py.File(tgv_h5, "r") as h5:
+        t_tgv = np.asarray(h5["time"][()], dtype=np.float64)
+        es_256 = np.asarray(h5["eps_s"][()], dtype=np.float64)
+        ed_256 = np.asarray(h5["eps_d"][()], dtype=np.float64)
+        eeta_256 = np.asarray(h5["eps_eta"][()], dtype=np.float64)
+        es_192 = np.asarray(h5["coarse_grid/eps_s"][()], dtype=np.float64)
+        eeta_192 = np.asarray(h5["coarse_grid/eps_eta"][()], dtype=np.float64)
+        k_tgv = np.asarray(h5["k_shells"][()], dtype=np.float64)
+        sk_tgv = np.asarray(h5["spectrum_kin"][()], dtype=np.float64)
+        sm_tgv = np.asarray(h5["spectrum_mag"][()], dtype=np.float64)
+
+    with h5py.File(ot_h5, "r") as h5:
+        t_ot = np.asarray(h5["time"][()], dtype=np.float64)
+        ed_ot_256 = np.asarray(h5["eps_d"][()], dtype=np.float64)
+        eeta_ot_256 = np.asarray(h5["eps_eta"][()], dtype=np.float64)
+        ed_ot_192 = np.asarray(h5["coarse_grid/eps_d"][()], dtype=np.float64)
+        k_ot = np.asarray(h5["k_shells"][()], dtype=np.float64)
+        sk_ot = np.asarray(h5["spectrum_kin"][()], dtype=np.float64)
+        sm_ot = np.asarray(h5["spectrum_mag"][()], dtype=np.float64)
+
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_bud, ax_spec) = plt.subplots(1, 2, figsize=(11.6, 5.0), facecolor=pal["bg"])
+
+    ax_bud.set_facecolor(pal["panel"])
+    ax_bud.plot(t_tgv, 1.0e3 * es_256, color=pal["bulk"], lw=2.1, label=r"TGV $\varepsilon_s$ ($256^3$)")
+    ax_bud.plot(
+        t_tgv[::3],
+        1.0e3 * es_192[::3],
+        color=pal["bulk"],
+        lw=0.0,
+        marker="o",
+        ms=4.0,
+        label=r"TGV $\varepsilon_s$ ($192^3$)",
+    )
+    ax_bud.plot(t_tgv, 1.0e3 * eeta_256, color=pal["seam"], lw=2.0, label=r"TGV $\varepsilon_\eta$ ($256^3$)")
+    ax_bud.plot(
+        t_tgv[::3],
+        1.0e3 * eeta_192[::3],
+        color=pal["seam"],
+        lw=0.0,
+        marker="s",
+        ms=3.8,
+        label=r"TGV $\varepsilon_\eta$ ($192^3$)",
+    )
+    ax_bud.plot(t_ot, 1.0e3 * eeta_ot_256, color=pal["ib"], lw=2.0, ls="--", label=r"OT3D $\varepsilon_\eta$ ($256^3$)")
+    ax_bud.plot(
+        t_ot,
+        1.0e3 * ed_ot_256,
+        color=pal["bc"],
+        lw=1.9,
+        ls="-.",
+        label=r"OT3D $\varepsilon_d$ ($M_0=1, 256^3$)",
+    )
+    ax_bud.plot(t_ot[::3], 1.0e3 * ed_ot_192[::3], color=pal["bc"], lw=0.0, marker="^", ms=4.0)
+    ax_bud.plot(
+        t_tgv,
+        10.0 * 1.0e3 * ed_256,
+        color=pal["muted"],
+        lw=1.4,
+        ls=":",
+        label=r"TGV $10\,\varepsilon_d$ ($M_0=0.5$)",
+    )
+    ax_bud.set_xlabel(r"Convective time $t\,V_0 / L$", color=pal["ink"])
+    ax_bud.set_ylabel(r"Dissipation rates $10^3 \times \varepsilon$", color=pal["ink"])
+    ax_bud.set_title(
+        r"Visco-Resistive MHD Budgets ($192^3$ vs $256^3$, $Re = Rm = 250$)",
+        color=pal["ink"],
+        fontsize=11,
+    )
+    ax_bud.tick_params(colors=pal["muted"])
+    ax_bud.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_bud.legend(loc="center left", fontsize=7.8, ncol=2, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    ax_spec.set_facecolor(pal["panel"])
+    m_tgv_k = sk_tgv > 1.0e-30
+    m_tgv_m = sm_tgv > 1.0e-30
+    m_ot_k = sk_ot > 1.0e-30
+    m_ot_m = sm_ot > 1.0e-30
+    ax_spec.loglog(k_tgv[m_tgv_k], sk_tgv[m_tgv_k], color=pal["bulk"], lw=2.1, label=r"TGV $E_K(k)$ ($256^3$)")
+    ax_spec.loglog(k_tgv[m_tgv_m], sm_tgv[m_tgv_m], color=pal["seam"], lw=2.0, ls="--", label=r"TGV $E_M(k)$ ($256^3$)")
+    ax_spec.loglog(k_ot[m_ot_k], sk_ot[m_ot_k], color=pal["ib"], lw=2.0, label=r"OT3D $E_K(k)$ ($256^3$)")
+    ax_spec.loglog(k_ot[m_ot_m], sm_ot[m_ot_m], color=pal["bc"], lw=1.9, ls="-.", label=r"OT3D $E_M(k)$ ($256^3$)")
+    ax_spec.set_ylim(1.0e-22, 1.0e0)
+    ax_spec.set_xlabel(r"Isotropic shell wavenumber $k / k_0$", color=pal["ink"])
+    ax_spec.set_ylabel(r"Shell energy spectrum $E(k)$", color=pal["ink"])
+    ax_spec.set_title(r"Exponential Spectral Tail Resolution ($k_{\max} = 85$)", color=pal["ink"], fontsize=11)
+    ax_spec.tick_params(colors=pal["muted"])
+    ax_spec.grid(True, which="both", color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_spec.legend(loc="upper right", fontsize=8.3, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_mhd_tgv_budgets(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `mhd-tgv-budgets-light.png` and `mhd-tgv-budgets-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"mhd-tgv-budgets-{theme}.png"
+        png_bytes = _render_mhd_tgv_budgets_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
     "compressible-bl": generate_compressible_bl,
     "nagata-sphere": generate_nagata_sphere,
     "becker-mhd": generate_becker_mhd,
+    "mhd-tgv-budgets": generate_mhd_tgv_budgets,
 }
 
 

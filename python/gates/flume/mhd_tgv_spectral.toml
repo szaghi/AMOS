@@ -1,0 +1,60 @@
+# Canonical V2 orthogonal cross-solver verification gate against 3-D spectral visco-resistive MHD TGV (plan #1, step 3.3)
+
+[gate]
+id = "flume.mhd_tgv_spectral"
+title = "3-D Compressible Visco-Resistive MHD Taylor-Green Orthogonal Spectral Budget Gate (Re = Rm = 250, M_0 = 0.5)"
+tier_kind = "V2"
+application = "flume"
+expected_assertions = 4
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Verified against the 2/3-dealiased strict-FP64 Fourier pseudo-spectral companion solver (192^3 vs 256^3 certified to U_ref <= 5e-4) in the molecularly resolved single-fluid visco-resistive regime (Re = Rm = 250, Pr = 0.71, M_0 = 0.5).",
+  "Under-resolved high-Re implicit-LES shock-capturing dissipation and Hall/two-fluid kinetic reconnection effects are outside this V2 identical-PDE cross-solver verification statement.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "u_ref",
+  "eta_mhd",
+  "mu0_visc",
+]
+
+[[assertions]]
+name = "kinetic_energy_vs_spectral_256"
+kind = "vault_observable"
+vault_pack = "orthogonal/mhd_tgv_resolved"
+dataset = "final_e_kin"
+field = "e_kin_obs"
+reduction = "mean"
+tolerance = 1.0e-3
+u_ref = 5.0e-4
+
+[[assertions]]
+name = "magnetic_energy_vs_spectral_256"
+kind = "vault_observable"
+vault_pack = "orthogonal/mhd_tgv_resolved"
+dataset = "final_e_mag"
+field = "e_mag_obs"
+reduction = "mean"
+tolerance = 1.0e-3
+u_ref = 5.0e-4
+
+[[assertions]]
+name = "solenoidal_dissipation_vs_spectral_256"
+kind = "vault_observable"
+vault_pack = "orthogonal/mhd_tgv_resolved"
+dataset = "final_eps_s"
+field = "eps_s_obs"
+reduction = "mean"
+tolerance = 1.5e-4
+u_ref = 5.0e-5
+
+[[assertions]]
+name = "total_conserved_energy_history_drift"
+kind = "history_drift"
+history_suffix = "turbulence_history.dat"
+column = "e_tot"
+max_drift = 1.0e-6
+ref_scale = 2.60
