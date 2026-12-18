@@ -68,6 +68,7 @@ export default withMermaid({
         items: [
           { text: 'Clenshaw & Gauss-4', link: '/reference/clenshaw' },
           { text: 'SymPy Codegen',      link: '/reference/codegen' },
+          { text: 'AdamRun & Zone Norms', link: '/reference/observables-norms' },
         ],
       },
       {

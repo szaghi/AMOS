@@ -21,6 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 gpu = ["cupy-cuda12x>=13.0"]
 dev = [
+  "matplotlib>=3.8",
   "pytest>=8.0",
   "pytest-cov>=5.0",
   "ruff>=0.6",
