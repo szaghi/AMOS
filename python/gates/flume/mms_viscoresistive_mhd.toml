@@ -1,0 +1,49 @@
+# Canonical V1 zone-split convergence gate for 3-D visco-resistive-conductive gravitating MHD MMS (Step 3.1)
+
+[gate]
+id = "flume.mms_viscoresistive_mhd"
+title = "3-D Coupled Visco-Resistive-Conductive Gravitating MHD + GLM/EGLM MMS Zone-Split Order Gate"
+tier_kind = "V1"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Verified on smooth 3-D solenoidal (B = curl A) and GLM/EGLM telegraph manufactured fields; discontinuous MHD shock-capturing limiters are verified separately in rotated Becker MHD shock gates.",
+  "Hall-MHD, ambipolar drift, and anisotropic Braginskii thermal conduction are outside FLUME's isotropic visco-resistive MHD PDE statement.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "MMS source",
+  "skin_cells",
+  "glm_alpha",
+]
+
+[[assertions]]
+name = "bulk_fifth_order_bx_l2"
+kind = "zone_order"
+zone = "bulk"
+field = "Bx"
+metric = "l2"
+exact_oracle = "mms_mhd_bx_t0"
+min_order = 4.90
+
+[[assertions]]
+name = "bulk_fifth_order_rho_l2"
+kind = "zone_order"
+zone = "bulk"
+field = "rho"
+metric = "l2"
+exact_oracle = "mms_ns_periodic_rho"
+min_order = 4.90
+
+[[assertions]]
+name = "amr_seam_second_order_bx_l2"
+kind = "zone_order"
+zone = "amr_2to1_skin"
+field = "Bx"
+metric = "l2"
+exact_oracle = "mms_mhd_bx_t0"
+min_order = 1.95

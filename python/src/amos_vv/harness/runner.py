@@ -60,6 +60,17 @@ def _resolve_exact_oracle(
             return phi * (env * env) * (1.0 + 0.25 * ty - 0.2 * tz)
 
         return _ib_u
+    if oracle_spec == "mms_mhd_bx_t0":
+
+        def _mhd_bx(xx: np.ndarray, yy: np.ndarray, zz: np.ndarray) -> np.ndarray:
+            xi = 2.0 * np.pi * xx
+            ey = 2.0 * np.pi * yy
+            ze = 2.0 * np.pi * zz
+            daz_dy = 0.1 * (-(1.0 / 3.0) * np.sin(xi) * np.sin(ey) - 0.3 * np.sin(ey + ze))
+            day_dz = 0.1 * (-(3.0 / 7.0) * np.sin(ze) * np.sin(xi))
+            return daz_dy - day_dz
+
+        return _mhd_bx
     return oracle_spec
 
 

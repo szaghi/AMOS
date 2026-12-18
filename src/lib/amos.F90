@@ -54,6 +54,13 @@ use amos_ode_bl,          only : AMOS_BL_N_MODES, AMOS_BL_N_PANELS, AMOS_BL_N_CO
                                  amos_ode_bl_wall_metadata, amos_ode_bl_similarity, &
                                  amos_ode_bl_primitive, amos_ode_bl_state, &
                                  amos_ode_bl_cell_avg
+use amos_mms_mhd,         only : AMOS_MHD_MMS_HYDRO, AMOS_MHD_MMS_SOLENOIDAL, &
+                                 AMOS_MHD_MMS_GLM_TELEGRAPH, AMOS_MHD_MMS_EGLM_TELEGRAPH, &
+                                 AMOS_MHD_MMS_SELF_GRAVITY, &
+                                 amos_mms_mhd_vector_potential, amos_mms_mhd_magnetic, &
+                                 amos_mms_mhd_gravity_potential, amos_mms_mhd_primitive, &
+                                 amos_mms_mhd_state, amos_mms_mhd_source, &
+                                 amos_mms_mhd_cell_avg
 implicit none
 private
 
@@ -100,4 +107,9 @@ public :: AMOS_BL_BLASIUS_M0P5_CONST_ADI
 public :: amos_ode_bl_find_mode, amos_ode_bl_frame
 public :: amos_ode_bl_wall_metadata, amos_ode_bl_similarity
 public :: amos_ode_bl_primitive, amos_ode_bl_state, amos_ode_bl_cell_avg
+public :: AMOS_MHD_MMS_HYDRO, AMOS_MHD_MMS_SOLENOIDAL
+public :: AMOS_MHD_MMS_GLM_TELEGRAPH, AMOS_MHD_MMS_EGLM_TELEGRAPH, AMOS_MHD_MMS_SELF_GRAVITY
+public :: amos_mms_mhd_vector_potential, amos_mms_mhd_magnetic
+public :: amos_mms_mhd_gravity_potential, amos_mms_mhd_primitive
+public :: amos_mms_mhd_state, amos_mms_mhd_source, amos_mms_mhd_cell_avg
 endmodule amos
