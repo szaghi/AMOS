@@ -52,20 +52,26 @@ enddo
 ## 2. Run Self-Tests, Vault Audits, and `Comparator` Gates (`amos`)
 
 ```bash
-# Verify 0 byte drift between SymPy generators and src/lib/*.F90
+# Verify 0 byte drift between SymPy/exact generators and src/lib/*.F90 (7 generated targets)
 python/.venv/bin/python scripts/gen_amos.py --check
 
-# Run 64-block 2-level AMR zone-norm and multi-rank invariance self-test
+# Run all 5 analytical 2-level AMR observable self-tests (norms, ib_wake, turbulence_mhd, em_spectral, pic_kinetics)
 python/.venv/bin/amos self-test --all
 
-# Audit all committed < 500 KB HDF5 + TOML reference vault packs
+# Audit all committed < 500 KB HDF5 + TOML external & orthogonal reference vault packs
 python/.venv/bin/amos audit-vault --all
 
-# Evaluate a sealed V1 convergence gate across coarse/medium/fine ADAM run directories
+# Evaluate sealed FLUME or PRISM V1-V3 gates across ADAM run directories
 python/.venv/bin/amos verify \
   --spec flume/mms_ns_periodic_v1 \
   --runs run_coarse run_medium run_fine \
   --require-sealed \
   --cert-json v1_cert.json \
   --cert-md v1_cert.md
+
+python/.venv/bin/amos verify \
+  --spec prism/pic_thermal_vlasov_convergence \
+  --runs prism_weibel_np1024 \
+  --require-sealed \
+  --cert-json prism_v2_cert.json
 ```

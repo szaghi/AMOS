@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 Format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.4.0] — 2026-12-18
+### Added
+- **em**: Add device-callable elliptic-integral circular coil, 3D PEC-cavity Green's coil, and 3D PEC Mie scattering kernels (`amos_em_exact`, `prism.pec_cavity_coil`, `prism.mie_pec_sphere`)
+
+- **em**: Add dispersive magnetized cold-plasma Fresnel Redheffer scattering-matrix oracle, `FLAIL` discrete `t0` slab elliptic reference, and `em_spectral` probe/AMR-plane observables (`amos_vv.exact.fresnel_plasma`, `amos_vv.observables.em_spectral`, `prism.fresnel_plasma_slab`)
+
+- **pic**: Add noiseless quiet-start nonlinear cold Whistler, counter-streaming two-stream, and electromagnetic Weibel deterministic PIC oracles and `pic_kinetics` observables (`amos_pic_cold`, `amos_vv.exact.cold_plasma_beams`, `amos_vv.observables.pic_kinetics`, `prism.pic_quiet_whistler_weibel`)
+
+- **vlasov**: Add Fried-Conte `Z(zeta)` hot-Maxwellian kinetic dispersion solver, strict-FP64 1D3V asymmetrically weighted Fourier-Hermite continuum Vlasov-Maxwell companion, and certified `(64, 48)` vs `(128, 72)` pack (`amos_vv.exact.kinetic_dispersion`, `amos_vv.spectral.vlasov1d3v`, `orthogonal/vlasov_landau_weibel`, `prism.pic_thermal_vlasov_convergence`)
+
+
 ## [0.3.0] — 2026-12-18
 ### Added
 - **mhd**: Add 3D coupled visco-resistive-conductive gravitating MHD + GLM/EGLM MMS kernels (`amos_mms_mhd`, `flume.mms_viscoresistive_mhd`)

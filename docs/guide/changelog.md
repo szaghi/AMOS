@@ -6,6 +6,21 @@ title: Changelog
 
 All notable changes to **AMOS** are documented in this file and tracked against [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1).
 
+## [v0.4.0] - 2026-12-18
+
+### Added
+
+- **Elliptic-Integral Circular Coil, 3-D PEC-Cavity Green's Coil & 3-D PEC Mie Kernels (`src/lib/amos_em_exact.F90`, `amos_vv.exact.em_coils_mie`):**
+  - Zero-cancellation 14-step AGM complete elliptic integrals `K(m), E(m)` (`<= 2e-15` vs `scipy.special.ellipk/ellipe`, `<= 1e-30` on Legendre's identity in `R16P`) and axis-regularized 3-D rotated circular filament loop `A(x), B(x)`.
+  - Coulomb-gauge 3-D rectangular PEC-cavity modal Green's-function volumetric toroidal coils (`M = 26`, `n x A == 0` and `n . B == 0` on all 6 walls to `<= 1e-14`, matching the real-space Poisson/Ewald dual to `<= 1e-14` in `R8P` and `<= 1e-20` in `R16P`, closing the `rmf-amr` cavity coil caveat) and Miller-stabilized polar-regular 3-D vector-spherical-harmonic PEC sphere Mie scattering (`N_Mie >= 36`, `prism.pec_cavity_coil`, `prism.mie_pec_sphere`).
+- **Dispersive Magnetized Cold-Plasma Fresnel Slab Oracle & `em_spectral` Observables (`amos_vv.exact.fresnel_plasma`, `amos_vv.observables.em_spectral`):**
+  - Associative binary-tree Redheffer scattering-matrix solver across stratified unmagnetized oblique `TE`/`TM`, axial-`B_0` Appleton-Hartree `R`/`L`, and transverse-`B_0` Voigt `O`/`X` slabs (`|R|^2 + |T|^2 == 1` to `<= 1e-14`, Faraday rotation vs Appleton-Hartree `<= 1e-13`), discrete `D(G)_{2p}` grounded-PEC/periodic `t_0` slab elliptic reference (closing `szaghi/adam#105`), and self-tested probe/AMR-slice Fourier `R(omega), T(omega)` extractor (`prism.fresnel_plasma_slab`).
+- **Noiseless Quiet-Start Cold Whistler, Two-Stream & Weibel Deterministic PIC Oracles (`src/lib/amos_pic_cold.F90`, `amos_vv.exact.cold_plasma_beams`, `amos_vv.observables.pic_kinetics`):**
+  - Safeguarded Halley factored Appleton-Hartree cubic Whistler dispersion solver, all-time finite-amplitude nonlinear 3-D rotated cold Whistler Maxwell-Lorentz fields and `sinc(omega*t/2)` Lagrangian particle orbits (`<= 1e-14` at `B_w = 0.85 B_0`), rationalized positive-denominator two-stream and electromagnetic Weibel quiet-start eigenmodes, and self-tested AMR Fourier mode-growth + 8-slot `q_pic` conservation observables (`prism.pic_quiet_whistler_weibel`).
+- **Fried-Conte `Z(zeta)` Hot-Maxwellian Dispersion & Strict-FP64 1D3V Fourier-Hermite Vlasov-Maxwell Companion (`amos_vv.exact.kinetic_dispersion`, `amos_vv.spectral.vlasov1d3v`, `orthogonal/vlasov_landau_weibel`):**
+  - Analytic-continuation `scipy.special.wofz` kinetic dispersion solver (`<= 1e-14`) for electrostatic Landau damping, warm magnetized parallel Whistler propagation/anisotropy, and bi-Maxwellian thermal Weibel instability.
+  - Noiseless `2/3`-dealiased `NumPy`/`CuPy` 1D3V asymmetrically weighted Fourier-Hermite continuum Vlasov-Maxwell solver conserving total charge to `0.0` (`<= 1e-15`) and total electromagnetic + kinetic energy to `8.66e-13` (`<= 1e-11`), matching Fried-Conte linear rates over 4 full e-foldings to `<= 2.42e-5` (`<= 5e-5`), and committed as `< 500 KB` certified pack `orthogonal/vlasov_landau_weibel` (`62.5 KB`, `(64, 48)` vs `(128, 72)` `u_ref = 3.81e-6 <= 1e-4`, `prism.pic_thermal_vlasov_convergence`).
+
 ## [v0.3.0] - 2026-12-18
 
 ### Added

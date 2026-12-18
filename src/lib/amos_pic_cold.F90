@@ -73,7 +73,7 @@ contains
    if (w <= lo .or. w >= hi) w = 0.5_R_P * (lo + hi)
    do iter = 1_I4P, 14_I4P
       p_val = (w - wce) * (w * w - ck2) - wpe2 * w
-      if (p_val == 0.0_R_P) exit
+      if (abs(p_val) <= 0.0_R_P) exit
       if (p_val > 0.0_R_P) then
          lo = w
       else
