@@ -287,10 +287,11 @@ build_dir = exe/
 
 # ── rules ────────────────────────────────────────────────────────────────────
 [rule-makecoverage]
-help   = Build the tests with coverage instrumentation and run them
+help   = Build the tests with coverage instrumentation and run them (excluding third-party PENF gcda objects)
 rule_1 = fobis clean --mode tests-gnu-coverage
 rule_2 = fobis build --mode tests-gnu-coverage
 rule_3 = bash scripts/run_tests.sh
+rule_4 = rm -f exe/obj/penf*.gcda exe/obj/penf*.gcno
 
 [rule-makecoverage-analysis]
 help   = Coverage analysis: the badge JSON in docs/public/coverage.json (what CI runs)

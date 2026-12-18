@@ -1,6 +1,13 @@
+---
+title: Quick Start
+description: Minimal end-to-end recipes for calling AMOS Fortran kernels on CPU/GPU and certifying runs with amos verify.
+---
+
 # Quick Start
 
-As a FoBiS dependency in your solver's `fobos`:
+## 1. Consume Fortran Truth in a Solver (`use amos`)
+
+Add `AMOS` to your solver's `fobos` (or `fpm.toml`):
 
 ```ini
 [dependencies]
@@ -9,14 +16,56 @@ PENF     = https://github.com/szaghi/PENF :: branch=master
 AMOS     = https://github.com/szaghi/AMOS :: branch=main
 ```
 
-In Fortran:
+Evaluate a 3-D periodic compressible Navier-Stokes manufactured initial condition and stage-time residual source inside an OpenACC loop:
 
 ```fortran
-use amos, only : I4P, R8P, R_P
+use amos, only : I4P, R_P, AMOS_NV_NS, AMOS_VISC_SUTHERLAND, &
+                 amos_params_t, amos_default_params, &
+                 amos_mms_ns_periodic_cell_avg
+
+type(amos_params_t) :: params
+real(R_P)           :: q_cell(AMOS_NV_NS, ni, nj, nk), s_cell(AMOS_NV_NS, ni, nj, nk)
+real(R_P)           :: q_loc(AMOS_NV_NS), s_loc(AMOS_NV_NS), xc, yc, zc
+integer(I4P)        :: i, j, k
+
+params          = amos_default_params()
+params%visc_law = AMOS_VISC_SUTHERLAND
+
+!$acc parallel loop gang vector collapse(3) copyin(params, dx, dy, dz, t_stage) &
+!$acc& copyout(q_cell, s_cell) private(xc, yc, zc, q_loc, s_loc)
+do k = 1, nk
+   do j = 1, nj
+      do i = 1, ni
+         xc = (real(i, R_P) - 0.5_R_P) * dx
+         yc = (real(j, R_P) - 0.5_R_P) * dy
+         zc = (real(k, R_P) - 0.5_R_P) * dz
+         call amos_mms_ns_periodic_cell_avg(xc=xc, yc=yc, zc=zc, dx=dx, dy=dy, dz=dz, &
+                                            t=t_stage, params=params, q_avg=q_loc, s_avg=s_loc)
+         q_cell(:, i, j, k) = q_loc
+         s_cell(:, i, j, k) = s_loc
+      enddo
+   enddo
+enddo
+!$acc end parallel loop
 ```
 
-In Python (from `python/.venv`):
+## 2. Run Self-Tests, Vault Audits, and `Comparator` Gates (`amos`)
 
 ```bash
-cd python && make test
+# Verify 0 byte drift between SymPy generators and src/lib/*.F90
+python/.venv/bin/python scripts/gen_amos.py --check
+
+# Run 64-block 2-level AMR zone-norm and multi-rank invariance self-test
+python/.venv/bin/amos self-test --all
+
+# Audit all committed < 500 KB HDF5 + TOML reference vault packs
+python/.venv/bin/amos audit-vault --all
+
+# Evaluate a sealed V1 convergence gate across coarse/medium/fine ADAM run directories
+python/.venv/bin/amos verify \
+  --spec flume/mms_ns_periodic_v1 \
+  --runs run_coarse run_medium run_fine \
+  --require-sealed \
+  --cert-json v1_cert.json \
+  --cert-md v1_cert.md
 ```
