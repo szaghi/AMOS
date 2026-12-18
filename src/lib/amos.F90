@@ -61,6 +61,15 @@ use amos_mms_mhd,         only : AMOS_MHD_MMS_HYDRO, AMOS_MHD_MMS_SOLENOIDAL, &
                                  amos_mms_mhd_gravity_potential, amos_mms_mhd_primitive, &
                                  amos_mms_mhd_state, amos_mms_mhd_source, &
                                  amos_mms_mhd_cell_avg
+use amos_ode_mhd,         only : AMOS_ODE_MHD_N_MODES, AMOS_ODE_MHD_N_PANELS, AMOS_ODE_MHD_N_COEFF, &
+                                 AMOS_MHD_BECKER_MF2P0_CONST, AMOS_MHD_BECKER_MF2P2_SUTH, &
+                                 AMOS_MHD_BECKER_MF2P5_POW, &
+                                 AMOS_MHD_TEARING_S100_K0P5, AMOS_MHD_TEARING_S200_K0P5, &
+                                 AMOS_MHD_TEARING_S100_GUIDE, &
+                                 amos_ode_mhd_frame, amos_ode_mhd_metadata, &
+                                 amos_ode_mhd_shock_jumps, amos_ode_mhd_tearing_eq_source, &
+                                 amos_ode_mhd_primitive, amos_ode_mhd_state, &
+                                 amos_ode_mhd_cell_avg
 implicit none
 private
 
@@ -112,4 +121,10 @@ public :: AMOS_MHD_MMS_GLM_TELEGRAPH, AMOS_MHD_MMS_EGLM_TELEGRAPH, AMOS_MHD_MMS_
 public :: amos_mms_mhd_vector_potential, amos_mms_mhd_magnetic
 public :: amos_mms_mhd_gravity_potential, amos_mms_mhd_primitive
 public :: amos_mms_mhd_state, amos_mms_mhd_source, amos_mms_mhd_cell_avg
+public :: AMOS_ODE_MHD_N_MODES, AMOS_ODE_MHD_N_PANELS, AMOS_ODE_MHD_N_COEFF
+public :: AMOS_MHD_BECKER_MF2P0_CONST, AMOS_MHD_BECKER_MF2P2_SUTH, AMOS_MHD_BECKER_MF2P5_POW
+public :: AMOS_MHD_TEARING_S100_K0P5, AMOS_MHD_TEARING_S200_K0P5, AMOS_MHD_TEARING_S100_GUIDE
+public :: amos_ode_mhd_frame, amos_ode_mhd_metadata
+public :: amos_ode_mhd_shock_jumps, amos_ode_mhd_tearing_eq_source
+public :: amos_ode_mhd_primitive, amos_ode_mhd_state, amos_ode_mhd_cell_avg
 endmodule amos

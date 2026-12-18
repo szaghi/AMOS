@@ -26,6 +26,7 @@ def registered_targets() -> dict[str, Callable[[], str]]:
     from amos_vv.codegen.mms_mhd import render_mms_mhd_module
     from amos_vv.codegen.mms_ns_ib import render_mms_ns_ib_module
     from amos_vv.codegen.mms_ns_periodic import render_mms_ns_periodic_module
+    from amos_vv.exact.becker_mhd import render_ode_mhd_module
     from amos_vv.exact.compressible_bl import render_ode_bl_module
 
     return {
@@ -33,6 +34,7 @@ def registered_targets() -> dict[str, Callable[[], str]]:
         "src/lib/amos_mms_ns_ib.F90": render_mms_ns_ib_module,
         "src/lib/amos_ode_bl.F90": render_ode_bl_module,
         "src/lib/amos_mms_mhd.F90": render_mms_mhd_module,
+        "src/lib/amos_ode_mhd.F90": render_ode_mhd_module,
     }
 
 

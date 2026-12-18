@@ -33,11 +33,20 @@ from amos_vv.codegen.mms_ns_ib import (  # noqa: E402
     NsIbParams,
     exact_sphere_loads_python,
 )
+from amos_vv.exact.becker_mhd import (  # noqa: E402
+    BECKER_MHD_CATALOG,
+    solve_becker_mhd_shock,
+)
 from amos_vv.exact.compressible_bl import (  # noqa: E402
     BL_PRESET_CATALOG,
     GAMMA_BL,
     eval_piecewise_clenshaw_python,
     solve_compressible_bl_bvp,
+)
+from amos_vv.exact.tearing_chebyshev import (  # noqa: E402
+    TEARING_CATALOG,
+    solve_tearing_preset,
+    solve_tearing_spectral_n,
 )
 from amos_vv.observables.ib_wake import compute_sphere_surface_loads  # noqa: E402
 from amos_vv.observables.norms import (  # noqa: E402
@@ -647,11 +656,109 @@ def generate_nagata_sphere(out_dir: Path, check_only: bool = False) -> list[str]
     return written
 
 
+def _render_becker_mhd_theme(theme: str) -> bytes:
+    """Render the two-panel `becker-mhd` figure for `theme` (`light` or `dark`)."""
+    pal = PALETTES[theme]
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_shk, ax_tear) = plt.subplots(1, 2, figsize=(11.4, 4.9), facecolor=pal["bg"])
+
+    # Left panel: Sutherland M_f = 2.2 oblique visco-resistive-conductive Becker MHD shock
+    bsol = solve_becker_mhd_shock(BECKER_MHD_CATALOG[1])
+    xi_plot = np.linspace(-0.75, 0.75, 450, dtype=np.float64)
+    un_p = eval_piecewise_clenshaw_python(xi_plot, bsol.knots, bsol.coeff_un)
+    ut_p = eval_piecewise_clenshaw_python(xi_plot, bsol.knots, bsol.coeff_ut)
+    bt_p = eval_piecewise_clenshaw_python(xi_plot, bsol.knots, bsol.coeff_bt)
+    t_p = eval_piecewise_clenshaw_python(xi_plot, bsol.knots, bsol.coeff_temp)
+    rho_p = bsol.m0_flux / un_p
+
+    ax_shk.set_facecolor(pal["panel"])
+    ax_shk.plot(xi_plot, rho_p / bsol.preset.rho_left, color=pal["bulk"], lw=2.1, label=r"$\rho / \rho_L$")
+    ax_shk.plot(xi_plot, bt_p / bsol.preset.bt_left, color=pal["seam"], lw=2.1, label=r"$B_t / B_{t,L}$")
+    ax_shk.plot(xi_plot, t_p / bsol.preset.t_left, color=pal["ib"], lw=2.0, label=r"$T / T_L$")
+    ax_shk.plot(xi_plot, un_p / float(bsol.y_left[0]), color=pal["ink"], lw=1.8, ls="--", label=r"$u_n / u_{n,L}$")
+    ax_shk.plot(xi_plot, 1.0 + ut_p, color=pal["bc"], lw=1.7, ls="-.", label=r"$1 + u_t$")
+    for knot in bsol.knots:
+        if -0.75 <= float(knot) <= 0.75:
+            ax_shk.axvline(float(knot), color=pal["grid"], lw=0.45, alpha=0.45)
+    ax_shk.set_xlim(-0.75, 0.75)
+    ax_shk.set_xlabel(r"Shock-normal coordinate $\xi$", color=pal["ink"])
+    ax_shk.set_ylabel("Normalized profile / RH asymptotes", color=pal["ink"])
+    ax_shk.set_title(r"Sutherland Oblique Fast MHD Shock ($M_{f,L} = 2.2$)", color=pal["ink"], fontsize=11)
+    ax_shk.tick_params(colors=pal["muted"])
+    ax_shk.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_shk.legend(loc="center left", fontsize=8.5, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Right panel: Chebyshev tearing eigenfunctions & inset spectral eigenvalue convergence
+    t_pr = TEARING_CATALOG[0]
+    tsol = solve_tearing_preset(t_pr)
+    xi_t = np.linspace(-3.5, 3.5, 450, dtype=np.float64)
+    un_t = eval_piecewise_clenshaw_python(xi_t, tsol.knots, tsol.coeff_un)
+    ut_t = eval_piecewise_clenshaw_python(xi_t, tsol.knots, tsol.coeff_ut)
+    bn_t = eval_piecewise_clenshaw_python(xi_t, tsol.knots, tsol.coeff_bn)
+    bt_t = eval_piecewise_clenshaw_python(xi_t, tsol.knots, tsol.coeff_bt)
+    psi_t = -bn_t / t_pr.k_wave
+
+    ax_tear.set_facecolor(pal["panel"])
+    ax_tear.plot(xi_t, psi_t, color=pal["bulk"], lw=2.1, label=r"$\hat{\psi}_A(\xi)$")
+    ax_tear.plot(xi_t, 0.35 * bt_t, color=pal["seam"], lw=1.9, label=r"$0.35\,\hat{B}_t(\xi)$")
+    ax_tear.plot(xi_t, 5.0 * un_t, color=pal["ib"], lw=1.9, ls="--", label=r"$5\,\hat{u}_n(\xi)$")
+    ax_tear.plot(xi_t, 2.0 * ut_t, color=pal["bc"], lw=1.8, ls="-.", label=r"$2\,\hat{u}_t(\xi)$")
+    ax_tear.set_xlim(-3.5, 3.5)
+    ax_tear.set_xlabel(r"Sheet-normal coordinate $\xi / a$", color=pal["ink"])
+    ax_tear.set_ylabel("Scaled tearing eigenmode amplitude", color=pal["ink"])
+    ax_tear.set_title(
+        rf"Visco-Resistive Tearing ($S=100, k=0.5, \sigma={tsol.gamma_128:.5f}$)",
+        color=pal["ink"],
+        fontsize=11,
+    )
+    ax_tear.tick_params(colors=pal["muted"])
+    ax_tear.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_tear.legend(loc="lower left", fontsize=8.3, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Inset showing exponential spectral decay |sigma_N - sigma_128|
+    n_list = [20, 28, 36, 48, 64, 96]
+    diffs = [max(abs(solve_tearing_spectral_n(t_pr, n_c)[0] - tsol.gamma_128), 1.0e-16) for n_c in n_list]
+    ins = ax_tear.inset_axes([0.56, 0.56, 0.40, 0.38])
+    ins.set_facecolor(pal["bg"])
+    ins.semilogy(n_list, diffs, marker="o", ms=4.2, lw=1.5, color=pal["ib"])
+    ins.set_title(r"$|\sigma_N - \sigma_{128}|$", color=pal["ink"], fontsize=8.5)
+    ins.set_xlabel(r"$N_{\mathrm{cheb}}$", color=pal["muted"], fontsize=7.5)
+    ins.tick_params(colors=pal["muted"], labelsize=7)
+    ins.grid(True, color=pal["grid"], alpha=0.25, lw=0.5)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_becker_mhd(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `becker-mhd-light.png` and `becker-mhd-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"becker-mhd-{theme}.png"
+        png_bytes = _render_becker_mhd_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
     "compressible-bl": generate_compressible_bl,
     "nagata-sphere": generate_nagata_sphere,
+    "becker-mhd": generate_becker_mhd,
 }
 
 

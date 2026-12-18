@@ -80,6 +80,7 @@ export default withMermaid({
           { text: 'Tilted Compressible BL', link: '/verification/compressible-bl' },
           { text: 'Nagata Sphere & IB Wakes', link: '/verification/nagata-sphere' },
           { text: 'Visco-Resistive MHD MMS', link: '/verification/mms-mhd' },
+          { text: 'Becker Shock & Tearing MHD', link: '/verification/becker-tearing-mhd' },
         ],
       },
       {

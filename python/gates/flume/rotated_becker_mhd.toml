@@ -1,0 +1,46 @@
+# Canonical V1 zone-split convergence gate for 3-D rotated visco-resistive Becker MHD shock (Step 3.2)
+
+[gate]
+id = "flume.rotated_becker_mhd"
+title = "3-D Rotated Nonlinear Visco-Resistive-Conductive Fast-Magnetosonic Becker MHD Shock Gate"
+tier_kind = "V1"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Verified on molecularly resolved visco-resistive-conductive fast-magnetosonic shock structure (Re_shock ~ 150, Rm_shock ~ 150); under-resolved inviscid shock-capturing dissipation is outside this V1 continuum-convergence statement.",
+  "Two-temperature electron-ion relaxation and radiation transport across radiative MHD shocks are outside FLUME's single-fluid ideal-gas MHD statement.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "skin_cells",
+  "alpha_rot",
+  "beta_rot",
+]
+
+[[assertions]]
+name = "bulk_high_order_bt_l2"
+kind = "zone_order"
+zone = "bulk"
+field = "By"
+metric = "l2"
+exact_oracle = "becker_mhd_suth_bt"
+min_order = 4.80
+
+[[assertions]]
+name = "amr_seam_second_order_bt_l2"
+kind = "zone_order"
+zone = "amr_2to1_skin"
+field = "By"
+metric = "l2"
+exact_oracle = "becker_mhd_suth_bt"
+min_order = 1.95
+
+[[assertions]]
+name = "multi_rank_invariance_bt"
+kind = "rank_invariance"
+field = "By"
+max_abs_diff = 1.0e-14

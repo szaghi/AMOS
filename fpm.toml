@@ -60,3 +60,8 @@ main = "amos_test_ode_bl.F90"
 name = "amos_test_mms_mhd"
 source-dir = "src/tests"
 main = "amos_test_mms_mhd.F90"
+
+[[test]]
+name = "amos_test_ode_mhd"
+source-dir = "src/tests"
+main = "amos_test_ode_mhd.F90"

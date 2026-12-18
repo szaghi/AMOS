@@ -71,6 +71,16 @@ def _resolve_exact_oracle(
             return daz_dy - day_dz
 
         return _mhd_bx
+    if oracle_spec == "becker_mhd_suth_bt":
+        from amos_vv.exact.becker_mhd import BECKER_MHD_CATALOG, solve_becker_mhd_shock
+        from amos_vv.exact.compressible_bl import eval_piecewise_clenshaw_python
+
+        def _becker_bt(xx: np.ndarray, _yy: np.ndarray, _zz: np.ndarray) -> np.ndarray:
+            sol = solve_becker_mhd_shock(BECKER_MHD_CATALOG[1])
+            flat = eval_piecewise_clenshaw_python(xx.ravel(), sol.knots, sol.coeff_bt)
+            return flat.reshape(xx.shape)
+
+        return _becker_bt
     return oracle_spec
 
 
