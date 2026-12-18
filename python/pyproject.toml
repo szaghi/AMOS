@@ -27,6 +27,9 @@ dev = [
   "ruff>=0.6",
 ]
 
+[project.scripts]
+amos = "amos_vv.cli:main"
+
 [project.urls]
 Homepage = "https://szaghi.github.io/AMOS/"
 Repository = "https://github.com/szaghi/AMOS"
@@ -62,5 +65,6 @@ omit = ["tests/*"]
 fail_under = 90
 exclude_lines = [
   "pragma: no cover",
+  "if TYPE_CHECKING:",
   "if __name__ == .__main__.:",
 ]

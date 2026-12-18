@@ -61,6 +61,7 @@ export default withMermaid({
           { text: 'About',        link: '/guide/' },
           { text: 'Installation', link: '/guide/installation' },
           { text: 'Quick Start',  link: '/guide/quickstart' },
+          { text: 'Comparator Gates', link: '/guide/comparator-gates' },
         ],
       },
       {
@@ -69,6 +70,7 @@ export default withMermaid({
           { text: 'Clenshaw & Gauss-4', link: '/reference/clenshaw' },
           { text: 'SymPy Codegen',      link: '/reference/codegen' },
           { text: 'AdamRun & Zone Norms', link: '/reference/observables-norms' },
+          { text: 'Gate & Vault Schema', link: '/reference/gate-schema' },
         ],
       },
       {

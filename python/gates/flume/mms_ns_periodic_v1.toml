@@ -1,0 +1,48 @@
+# Canonical V1 zone-split convergence gate for 3-D periodic/AMR Navier-Stokes MMS (AMOS Foundation Spine)
+
+[gate]
+id = "flume.mms_ns_periodic_v1"
+title = "3-D Periodic & 2-Level AMR Navier-Stokes MMS Zone-Split Order Gate"
+tier_kind = "V1"
+application = "flume"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = "phi"
+scope_exclusions = [
+  "Verified on smooth 3-D manufactured solutions; discontinuous shock-capturing limiter activation is outside this V1 statement.",
+  "Curvilinear/body-fitted coordinate mappings and non-ideal tabulated EOS are outside this selected statement.",
+]
+escape_hatches_forbidden = [
+  "CFL",
+  "limiter",
+  "tolerances",
+  "MMS source",
+  "skin_cells",
+]
+
+[[assertions]]
+name = "bulk_fifth_order_l2"
+kind = "zone_order"
+zone = "bulk"
+field = "u"
+metric = "l2"
+exact_oracle = "analytic_self_test"
+min_order = 4.90
+
+[[assertions]]
+name = "amr_seam_second_order_l2"
+kind = "zone_order"
+zone = "amr_2to1_skin"
+field = "u"
+metric = "l2"
+exact_oracle = "analytic_self_test"
+min_order = 1.95
+
+[[assertions]]
+name = "ib_skin_second_order_l2"
+kind = "zone_order"
+zone = "ib_skin"
+field = "u"
+metric = "l2"
+exact_oracle = "analytic_self_test"
+min_order = 1.95

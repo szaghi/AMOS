@@ -1,0 +1,34 @@
+# Seed orthogonal vault pack verifying the < 500 KB HDF5 + TOML vault contract (v0.1.0)
+
+[pack]
+id = "ns_periodic_mms_seed"
+category = "orthogonal"
+title = "3-D Periodic Compressible Navier-Stokes MMS Observable Seed Pack"
+generator = "amos_vv.codegen.mms_ns_periodic"
+u_ref = 5.0e-15
+max_size_kb = 50.0
+sha256_h5 = "ffb1506e58b1befa00b590a6479c2469359b2acbd0bb4e54b86c60f342b2e8b0"
+
+[[physics_checks]]
+kind = "monotonic_increasing"
+dataset = "time"
+
+[[physics_checks]]
+kind = "positive_definite"
+dataset = "rho"
+min_value = 0.5
+
+[[physics_checks]]
+kind = "ideal_gas_eos"
+p = "p"
+rho = "rho"
+temp = "temp"
+r_gas = 1.0
+tolerance = 1.0e-15
+
+[[physics_checks]]
+kind = "energy_balance"
+time = "time"
+total_energy = "total_energy"
+dissipation_rate = "dissipation_rate"
+tolerance = 1.0e-15
