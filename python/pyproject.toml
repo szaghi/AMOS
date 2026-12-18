@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "amos-vv"
-version = "0.1.0"
+version = "0.4.0"
 description = "Python Truth Factory, Audited Reference Vault, and Comparator-Sealed V&V Harness of AMOS"
 readme = "README.md"
 license = { text = "GPL-3.0-or-later OR BSD-2-Clause OR BSD-3-Clause OR MIT" }
