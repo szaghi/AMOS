@@ -37,6 +37,17 @@ from amos_vv.exact.becker_mhd import (  # noqa: E402
     BECKER_MHD_CATALOG,
     solve_becker_mhd_shock,
 )
+from amos_vv.exact.cold_plasma_beams import (  # noqa: E402
+    PIC_COLD_TWO_STREAM,
+    PIC_COLD_WEIBEL,
+    PIC_COLD_WHISTLER,
+    PicColdParams,
+    solve_two_stream_gamma,
+    solve_weibel_gamma,
+    solve_whistler_omega,
+    whistler_particle_python,
+    whistler_state_python,
+)
 from amos_vv.exact.compressible_bl import (  # noqa: E402
     BL_PRESET_CATALOG,
     GAMMA_BL,
@@ -1327,6 +1338,130 @@ def generate_fresnel_slab(out_dir: Path, check_only: bool = False) -> list[str]:
     return written
 
 
+def _render_pic_whistler_theme(theme: str) -> bytes:
+    """Render two-panel `pic-whistler` figure (cold dispersion/growth branches + nonlinear Whistler orbit)."""
+    pal = PALETTES[theme]
+    plt.rcParams.update({"font.sans-serif": ["IBM Plex Sans", "DejaVu Sans"], "axes.edgecolor": pal["grid"]})
+    fig, (ax_disp, ax_wave) = plt.subplots(1, 2, figsize=(11.6, 4.9), facecolor=pal["bg"])
+
+    # Left panel: exact cold Whistler omega(k), Two-Stream gamma_TS(k), and Weibel gamma_W(k)
+    p_wh = PicColdParams(omega_pe=1.0, omega_ce=0.75, mode_id=PIC_COLD_WHISTLER)
+    p_ts = PicColdParams(omega_pe=1.0, mach_inf=0.35, mode_id=PIC_COLD_TWO_STREAM)
+    p_wb = PicColdParams(omega_pe=1.0, mach_inf=0.35, mode_id=PIC_COLD_WEIBEL)
+
+    ks = np.linspace(0.01, 4.2, 320, dtype=np.float64)
+    om_wh = np.array([solve_whistler_omega(float(kv), p_wh)[0] for kv in ks], dtype=np.float64)
+    gam_ts = np.array([solve_two_stream_gamma(float(kv), p_ts)[0] for kv in ks], dtype=np.float64)
+    gam_wb = np.array([solve_weibel_gamma(float(kv), p_wb)[0] for kv in ks], dtype=np.float64)
+
+    ax_disp.set_facecolor(pal["panel"])
+    ax_disp.axhline(p_wh.omega_ce, color=pal["bulk"], lw=1.1, ls=":", alpha=0.85)
+    ax_disp.axhline(p_wb.mach_inf, color=pal["ib"], lw=1.1, ls=":", alpha=0.85)
+    ax_disp.plot(
+        ks,
+        om_wh,
+        color=pal["bulk"],
+        lw=2.2,
+        label=r"Whistler $\omega(k)/\omega_{pe}$ ($\Omega_{ce}=0.75\,\omega_{pe}$)",
+    )
+    ax_disp.plot(
+        ks,
+        gam_ts,
+        color=pal["seam"],
+        lw=2.1,
+        label=r"Two-Stream $\gamma_{\mathrm{TS}}(k)/\omega_{pe}$ ($v_d=0.35\,c$)",
+    )
+    ax_disp.plot(
+        ks,
+        gam_wb,
+        color=pal["ib"],
+        lw=2.1,
+        ls="--",
+        label=r"EM Weibel $\gamma_{\mathrm{W}}(k)/\omega_{pe}$ ($v_d=0.35\,c$)",
+    )
+    k_opt_ts = float(np.sqrt(3.0 / 8.0)) / p_ts.mach_inf
+    g_opt_ts = 1.0 / (2.0 * float(np.sqrt(2.0)))
+    ax_disp.plot([k_opt_ts], [g_opt_ts], marker="o", ms=5.5, color=pal["seam"])
+    ax_disp.set_xlim(0.0, 4.2)
+    ax_disp.set_ylim(-0.03, 0.84)
+    ax_disp.set_xlabel(r"Normalized wavenumber $c k / \omega_{pe}$", color=pal["ink"])
+    ax_disp.set_ylabel(r"Normalized frequency or growth rate / $\omega_{pe}$", color=pal["ink"])
+    ax_disp.set_title("Exact Cold Whistler, Two-Stream & Weibel Branches", color=pal["ink"], fontsize=11)
+    ax_disp.tick_params(colors=pal["muted"])
+    ax_disp.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg1 = ax_disp.legend(loc="upper left", fontsize=7.9, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg1.get_texts():
+        txt.set_color(pal["ink"])
+
+    # Right panel: finite-amplitude (B_w = 0.85 B_0) nonlinear Whistler profiles & Lagrangian vs Eulerian velocity
+    p_nl = PicColdParams(amp=0.85, omega_pe=1.5, omega_ce=2.0, lx=2.0 * np.pi, mode_id=PIC_COLD_WHISTLER)
+    zs = np.linspace(0.0, 1.0, 240, dtype=np.float64)
+    t_snap = 0.65
+    b1_arr = np.empty_like(zs)
+    b2_arr = np.empty_like(zs)
+    e1_arr = np.empty_like(zs)
+    v1_arr = np.empty_like(zs)
+    for idx, zv in enumerate(zs):
+        q_st, _, v_st = whistler_state_python(0.0, 0.0, float(zv * p_nl.lx), t_snap, p_nl)
+        b1_arr[idx] = q_st[3] / p_nl.omega_ce
+        b2_arr[idx] = q_st[4] / p_nl.omega_ce
+        e1_arr[idx] = q_st[0] / p_nl.omega_ce
+        v1_arr[idx] = v_st[0]
+
+    z_pts = np.linspace(0.04, 0.96, 14, dtype=np.float64)
+    vp1_pts = np.empty_like(z_pts)
+    for idx, zv in enumerate(z_pts):
+        _, vp_vec = whistler_particle_python(np.array([0.0, 0.0, float(zv * p_nl.lx)]), t_snap, p_nl)
+        vp1_pts[idx] = vp_vec[0]
+
+    ax_wave.set_facecolor(pal["panel"])
+    ax_wave.plot(zs, b1_arr, color=pal["bulk"], lw=2.1, label=r"$B_x(\zeta, t) / B_0$ ($B_w = 0.85\,B_0$)")
+    ax_wave.plot(zs, b2_arr, color=pal["seam"], lw=2.0, ls="--", label=r"$B_y(\zeta, t) / B_0$")
+    ax_wave.plot(zs, e1_arr, color=pal["bc"], lw=1.8, ls="-.", label=r"$E_x(\zeta, t) / (c B_0)$")
+    ax_wave.plot(zs, v1_arr, color=pal["ib"], lw=2.0, label=r"Eulerian $v_x(\zeta, t) / c$")
+    ax_wave.plot(
+        z_pts,
+        vp1_pts,
+        color=pal["ink"],
+        lw=0.0,
+        marker="o",
+        ms=4.5,
+        label=r"Lagrangian macro-particle $v_{p,x}(t) / c$",
+    )
+    ax_wave.set_xlim(0.0, 1.0)
+    ax_wave.set_ylim(-1.05, 1.18)
+    ax_wave.set_xlabel(r"Parallel phase coordinate $\zeta / L_\parallel$", color=pal["ink"])
+    ax_wave.set_ylabel("Normalized finite-amplitude wave state", color=pal["ink"])
+    ax_wave.set_title(r"Exact Nonlinear Cold Whistler ($B_w = 0.85\,B_0$, $t = 0.65$)", color=pal["ink"], fontsize=11)
+    ax_wave.tick_params(colors=pal["muted"])
+    ax_wave.grid(True, color=pal["grid"], alpha=0.25, lw=0.6)
+    leg2 = ax_wave.legend(loc="upper right", fontsize=7.8, facecolor=pal["panel"], edgecolor=pal["grid"])
+    for txt in leg2.get_texts():
+        txt.set_color(pal["ink"])
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def generate_pic_whistler(out_dir: Path, check_only: bool = False) -> list[str]:
+    """Generate or verify `pic-whistler-light.png` and `pic-whistler-dark.png`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    drift: list[str] = []
+    written: list[str] = []
+    for theme in ("light", "dark"):
+        target = out_dir / f"pic-whistler-{theme}.png"
+        png_bytes = _render_pic_whistler_theme(theme)
+        written.append(target.name)
+        if check_only:
+            if not target.is_file() or target.read_bytes() != png_bytes:
+                drift.append(target.name)
+        else:
+            target.write_bytes(png_bytes)
+    if drift:
+        raise RuntimeError(f"Figure drift detected in {out_dir}: {', '.join(drift)}")
+    return written
+
+
 FIGURES = {
     "zone-masks": generate_zone_masks,
     "mms-ns-sphere": generate_mms_ns_sphere,
@@ -1337,6 +1472,7 @@ FIGURES = {
     "chapelier-tgv": generate_chapelier_tgv,
     "pec-cavity-coil": generate_pec_cavity_coil,
     "fresnel-slab": generate_fresnel_slab,
+    "pic-whistler": generate_pic_whistler,
 }
 
 

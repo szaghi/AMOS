@@ -111,6 +111,18 @@ def _resolve_exact_oracle(
             return -np.cos(2.0 * np.pi * xx) / (2.0 * np.pi)
 
         return _fresnel_dx
+    if oracle_spec == "pic_whistler_bx_t0":
+        from amos_vv.exact.cold_plasma_beams import PicColdParams, whistler_state_python
+
+        def _whistler_bx(xx: np.ndarray, yy: np.ndarray, zz: np.ndarray) -> np.ndarray:
+            p = PicColdParams(amp=0.25, omega_pe=1.5, omega_ce=2.0, lx=1.0)
+            out = np.empty_like(xx, dtype=np.float64)
+            for idx in np.ndindex(xx.shape):
+                q_st, _, _ = whistler_state_python(float(xx[idx]), float(yy[idx]), float(zz[idx]), 0.0, p)
+                out[idx] = q_st[3]
+            return out
+
+        return _whistler_bx
     return oracle_spec
 
 

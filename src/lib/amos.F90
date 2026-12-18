@@ -78,6 +78,11 @@ use amos_em_exact,        only : AMOS_CAVITY_COIL_GAUSSIAN, AMOS_CAVITY_COIL_HOL
                                  amos_em_pec_cavity_coil_abj, amos_em_pec_cavity_coil_ewald_j, &
                                  amos_em_pec_cavity_coil_state, amos_em_pec_cavity_coil_cell_avg, &
                                  amos_spherical_bessel_jy, amos_em_mie_pec_phasor, amos_em_mie_pec_state
+use amos_pic_cold,        only : AMOS_PIC_COLD_WHISTLER, AMOS_PIC_COLD_TWO_STREAM, AMOS_PIC_COLD_WEIBEL, &
+                                 amos_pic_whistler_omega, amos_pic_whistler_state, amos_pic_whistler_cell_avg, &
+                                 amos_pic_whistler_particle, &
+                                 amos_pic_two_stream_gamma, amos_pic_weibel_gamma, &
+                                 amos_pic_quiet_beam_state, amos_pic_quiet_beam_particle
 implicit none
 private
 
@@ -142,4 +147,9 @@ public :: amos_em_circular_loop_ab, amos_em_circular_loop_cell_avg
 public :: amos_em_pec_cavity_coil_abj, amos_em_pec_cavity_coil_ewald_j
 public :: amos_em_pec_cavity_coil_state, amos_em_pec_cavity_coil_cell_avg
 public :: amos_spherical_bessel_jy, amos_em_mie_pec_phasor, amos_em_mie_pec_state
+public :: AMOS_PIC_COLD_WHISTLER, AMOS_PIC_COLD_TWO_STREAM, AMOS_PIC_COLD_WEIBEL
+public :: amos_pic_whistler_omega, amos_pic_whistler_state, amos_pic_whistler_cell_avg
+public :: amos_pic_whistler_particle
+public :: amos_pic_two_stream_gamma, amos_pic_weibel_gamma
+public :: amos_pic_quiet_beam_state, amos_pic_quiet_beam_particle
 endmodule amos

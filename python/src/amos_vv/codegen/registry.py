@@ -27,6 +27,7 @@ def registered_targets() -> dict[str, Callable[[], str]]:
     from amos_vv.codegen.mms_ns_ib import render_mms_ns_ib_module
     from amos_vv.codegen.mms_ns_periodic import render_mms_ns_periodic_module
     from amos_vv.exact.becker_mhd import render_ode_mhd_module
+    from amos_vv.exact.cold_plasma_beams import render_pic_cold_module
     from amos_vv.exact.compressible_bl import render_ode_bl_module
     from amos_vv.exact.em_coils_mie import render_em_exact_module
 
@@ -37,6 +38,7 @@ def registered_targets() -> dict[str, Callable[[], str]]:
         "src/lib/amos_mms_mhd.F90": render_mms_mhd_module,
         "src/lib/amos_ode_mhd.F90": render_ode_mhd_module,
         "src/lib/amos_em_exact.F90": render_em_exact_module,
+        "src/lib/amos_pic_cold.F90": render_pic_cold_module,
     }
 
 
@@ -50,6 +52,7 @@ def fortran_library_sources(repo_root: Path) -> list[Path]:
         "amos_levelsets.F90",
         "amos_mms_ns_periodic.F90",
         "amos_mms_mhd.F90",
+        "amos_em_exact.F90",
     )
     ordered: list[Path] = []
     seen: set[str] = set()

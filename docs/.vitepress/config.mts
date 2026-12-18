@@ -85,6 +85,7 @@ export default withMermaid({
           { text: 'Chapelier Compressible TGV', link: '/verification/compressible-tgv-vault' },
           { text: 'PRISM EM Coils & PEC Mie', link: '/verification/prism-em-exact' },
           { text: 'Cold-Plasma Fresnel Slab', link: '/verification/fresnel-plasma-slab' },
+          { text: 'Quiet-Start Cold PIC Oracles', link: '/verification/pic-quiet-oracles' },
         ],
       },
       {

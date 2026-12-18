@@ -70,3 +70,8 @@ main = "amos_test_ode_mhd.F90"
 name = "amos_test_em_exact"
 source-dir = "src/tests"
 main = "amos_test_em_exact.F90"
+
+[[test]]
+name = "amos_test_pic_cold"
+source-dir = "src/tests"
+main = "amos_test_pic_cold.F90"

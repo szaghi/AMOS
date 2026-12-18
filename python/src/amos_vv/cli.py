@@ -13,6 +13,7 @@ from amos_vv.harness.schema import load_gate_spec
 from amos_vv.observables.em_spectral import run_em_spectral_self_test
 from amos_vv.observables.ib_wake import run_ib_wake_self_test
 from amos_vv.observables.norms import run_norms_self_test
+from amos_vv.observables.pic_kinetics import run_pic_kinetics_self_test
 from amos_vv.observables.turbulence_mhd import run_turbulence_mhd_self_test
 from amos_vv.vault_audit.auditor import audit_all_packs
 
@@ -92,7 +93,7 @@ def _cmd_audit_vault(args: argparse.Namespace) -> int:
 
 def _cmd_self_test(args: argparse.Namespace) -> int:
     """Execute `amos self-test` across registered AMR observable operators."""
-    selected = ("norms", "ib_wake", "turbulence_mhd", "em_spectral") if args.all else (args.operator,)
+    selected = ("norms", "ib_wake", "turbulence_mhd", "em_spectral", "pic_kinetics") if args.all else (args.operator,)
     try:
         for op_name in selected:
             if op_name == "norms":
@@ -123,6 +124,13 @@ def _cmd_self_test(args: argparse.Namespace) -> int:
                     f"amos self-test [em_spectral]: ok "
                     f"(max_R={em_rep.max_r_error:.2e}, max_T={em_rep.max_t_error:.2e}, "
                     f"p_amr={em_rep.p_obs_amr_plane:.4f}, rank_diff={em_rep.max_rank_partition_diff:.2e})"
+                )
+            elif op_name == "pic_kinetics":
+                pk_rep = run_pic_kinetics_self_test()
+                print(
+                    f"amos self-test [pic_kinetics]: ok "
+                    f"(whistler={pk_rep.whistler_omega_error:.2e}, weibel={pk_rep.weibel_gamma_error:.2e}, "
+                    f"p_mode={pk_rep.p_obs_amr_mode:.4f}, rank_diff={pk_rep.max_rank_partition_diff:.2e})"
                 )
     except ObservableSelfTestError as exc:
         print(f"amos self-test: FAIL: {exc}", file=sys.stderr)
@@ -161,7 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
     grp_st.add_argument("--all", action="store_true", help="Run all observable self-tests.")
     grp_st.add_argument(
         "--operator",
-        choices=("norms", "ib_wake", "turbulence_mhd", "em_spectral"),
+        choices=("norms", "ib_wake", "turbulence_mhd", "em_spectral", "pic_kinetics"),
         help="Run a single operator self-test.",
     )
 

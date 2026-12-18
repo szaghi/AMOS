@@ -31,6 +31,18 @@ if TYPE_CHECKING:
         observed_order,
         run_norms_self_test,
     )
+    from amos_vv.observables.pic_kinetics import (
+        AmrEmFieldObservables,
+        ExponentialModeFit,
+        PicKineticsSelfTestReport,
+        PicParticleMoments,
+        compute_pic_particle_moments,
+        compute_vlasov_maxwell_energy_drift,
+        extract_amr_pic_field_observables,
+        fit_complex_exponential_mode,
+        fit_energy_growth_rate,
+        run_pic_kinetics_self_test,
+    )
     from amos_vv.observables.turbulence_mhd import (
         MhdTurbulenceObservables,
         MhdTurbulenceTransport,
@@ -41,31 +53,41 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "AmrEmFieldObservables",
     "EmSpectralSelfTestReport",
+    "ExponentialModeFit",
     "FresnelSpectralObservable",
     "IbWakeSelfTestReport",
     "MhdTurbulenceObservables",
     "MhdTurbulenceTransport",
     "NormsSelfTestReport",
+    "PicKineticsSelfTestReport",
+    "PicParticleMoments",
     "SphereSurfaceLoads",
     "TurbulenceMhdSelfTestReport",
     "ZoneNormResult",
     "compute_mhd_shell_spectra",
     "compute_mhd_turbulence_observables",
+    "compute_pic_particle_moments",
     "compute_recirculation_length",
     "compute_shock_standoff",
     "compute_sphere_surface_loads",
     "compute_strouhal_number",
+    "compute_vlasov_maxwell_energy_drift",
     "compute_zone_convergence",
     "compute_zone_norms",
+    "extract_amr_pic_field_observables",
     "extract_amr_transverse_plane_average",
     "extract_fresnel_rt_spectra",
+    "fit_complex_exponential_mode",
+    "fit_energy_growth_rate",
     "neumaier_sum",
     "observed_order",
     "read_prism_probe_trace",
     "run_em_spectral_self_test",
     "run_ib_wake_self_test",
     "run_norms_self_test",
+    "run_pic_kinetics_self_test",
     "run_turbulence_mhd_self_test",
 ]
 
@@ -111,6 +133,20 @@ _EM_SPECTRAL_EXPORTS = frozenset(
         "run_em_spectral_self_test",
     }
 )
+_PIC_KINETICS_EXPORTS = frozenset(
+    {
+        "AmrEmFieldObservables",
+        "ExponentialModeFit",
+        "PicKineticsSelfTestReport",
+        "PicParticleMoments",
+        "compute_pic_particle_moments",
+        "compute_vlasov_maxwell_energy_drift",
+        "extract_amr_pic_field_observables",
+        "fit_complex_exponential_mode",
+        "fit_energy_growth_rate",
+        "run_pic_kinetics_self_test",
+    }
+)
 
 
 def __getattr__(name: str) -> Any:
@@ -131,4 +167,8 @@ def __getattr__(name: str) -> Any:
         from amos_vv.observables import em_spectral
 
         return getattr(em_spectral, name)
+    if name in _PIC_KINETICS_EXPORTS:
+        from amos_vv.observables import pic_kinetics
+
+        return getattr(pic_kinetics, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,0 +1,47 @@
+# AMOS Comparator-sealed V1 verification gate: Quiet-Start Cold Whistler, Two-Stream & Weibel PIC Oracles (`szaghi/AMOS#1` Step 4.3)
+
+[gate]
+id = "prism.pic_quiet_whistler_weibel"
+title = "Noiseless Quiet-Start Cold Whistler, Counter-Streaming Beam & Electromagnetic Weibel PIC Oracles"
+tier_kind = "V1"
+application = "prism"
+expected_assertions = 3
+skin_cells = 2
+levelset_field = ""
+escape_hatches_forbidden = [
+  "CFL and SELAH SSP-RK stage count",
+  "B-spline shape order and Esirkepov/Totorica charge-conserving deposit",
+  "quiet-start particle weight and beam lattice spacing",
+  "tolerances and min_order",
+]
+scope_exclusions = [
+  "Certifies deterministic T = 0 quiet-start spatial/temporal convergence O(h^p + dt^q) of PRISM Maxwell-Lorentz RK-PIC on exact nonlinear cold Whistler propagation and linear cold two-stream / Weibel eigenmodes.",
+  "Finite-temperature thermal Landau damping, kinetic warm-Whistler dispersion, and O(N_p^{-1/2}) Monte-Carlo shot-noise scaling are outside this cold gate (see prism.pic_thermal_vlasov_convergence).",
+]
+
+[[assertions]]
+name = "whistler_bx_bulk_order"
+kind = "zone_order"
+zone = "bulk"
+field = "Bx"
+exact_oracle = "pic_whistler_bx_t0"
+metric = "l2"
+min_order = 1.95
+last_pairs = 1
+
+[[assertions]]
+name = "whistler_bx_finest_bound"
+kind = "zone_bound"
+zone = "all_fluid"
+field = "Bx"
+exact_oracle = "pic_whistler_bx_t0"
+metric = "l2"
+max_error = 5.0e-3
+
+[[assertions]]
+name = "vlasov_maxwell_total_energy_drift"
+kind = "history_drift"
+history_suffix = "_history.dat"
+column = "total_vm_energy"
+max_drift = 1.0e-6
+ref_scale = 1.0
