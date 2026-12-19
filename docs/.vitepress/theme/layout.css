@@ -1,5 +1,5 @@
 /* docs/.vitepress/theme/layout.css
- * Tutorial, Cookbook, cast card, and gallery layout rules for AMOS.
+ * Tutorial, Cookbook, cast card, home section, and gallery layout rules for AMOS.
  * Kept separate from bundle.py-generated custom.css so brand token checks stay byte-exact.
  */
 
@@ -55,8 +55,103 @@
   border-top: 1px solid var(--vp-c-divider);
 }
 
+.vp-doc .amos-gallery p {
+  margin: 0;
+}
+
+.vp-doc .amos-gallery a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+}
+
+.vp-doc .amos-gallery a:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
 .vp-doc img.light-only,
 .vp-doc img.dark-only {
   border-radius: 6px;
   margin: 12px 0;
+}
+
+.vp-doc .amos-gallery img,
+.vp-doc .amos-gallery img.light-only,
+.vp-doc .amos-gallery img.dark-only {
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  object-fit: contain;
+  background: var(--vp-c-bg);
+  border-radius: 0;
+  margin: 0;
+  padding: 6px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc .amos-gallery strong {
+  padding: 10px 14px 0;
+  font-size: 14px;
+}
+
+.vp-doc .amos-gallery span {
+  padding: 3px 14px 12px;
+}
+
+/* Home sections below the features: centered headings and leads, reading-width code and tables */
+.amos-home {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 2rem 24px 1rem;
+}
+
+.amos-home h2 {
+  border-top: 0;
+  margin-top: 2.5rem;
+  text-align: center;
+}
+
+.amos-home .amos-lead {
+  text-align: center;
+  color: var(--vp-c-text-2);
+  max-width: 740px;
+  margin: 0.5rem auto 1.5rem;
+}
+
+.amos-home div[class*='language-'],
+.amos-home .vp-code-group {
+  max-width: 820px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.amos-home table {
+  display: table;
+  margin: 0 auto;
+}
+
+.VPHome .VPTeamMembers {
+  max-width: 1152px;
+  margin: 0 auto 1rem;
+  padding: 0 24px;
+}
+
+.dark .vp-doc .VPTeamMembers img[src$='.png'] {
+  background: none;
+  border-radius: 50%;
+  padding: 0;
+}
+
+.amos-home .amos-cast figcaption a {
+  color: var(--vp-c-text-2);
+  text-decoration: none;
+}
+
+.amos-home .amos-cast figcaption a:hover {
+  color: var(--vp-c-brand-1);
 }

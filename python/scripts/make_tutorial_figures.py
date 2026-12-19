@@ -934,7 +934,7 @@ CAST_BUILDERS: dict[str, Callable[[str], list[tuple[bytes, Image.Image]]]] = {
 
 
 def _encode_casts() -> None:
-    """Encode theme-aware looping WebM (VP9), MP4 (H.264), and poster PNGs under docs/public/tutorial/casts/."""
+    """Encode theme-aware looping WebM (VP9), MP4 (H.264), animated WebP, and poster PNGs under casts/."""
     CASTS_DIR.mkdir(parents=True, exist_ok=True)
     size_str = f"{CAST_WIDTH}x{CAST_HEIGHT}"
     fps_str = str(CAST_FPS)
@@ -1017,14 +1017,49 @@ def _encode_casts() -> None:
                 input=raw_stream,
                 check=True,
             )
+
+            webp_path = CASTS_DIR / f"{stem}-{theme}.webp"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "rawvideo",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-s",
+                    size_str,
+                    "-r",
+                    fps_str,
+                    "-i",
+                    "pipe:0",
+                    "-vf",
+                    "scale=600:-2:flags=lanczos",
+                    "-c:v",
+                    "libwebp_anim",
+                    "-lossless",
+                    "0",
+                    "-q:v",
+                    "72",
+                    "-loop",
+                    "0",
+                    str(webp_path),
+                ],
+                input=raw_stream,
+                check=True,
+            )
             print(
                 f"make_tutorial_figures: encoded {stem}-{theme} "
-                f"(mp4={mp4_path.stat().st_size // 1024} KB, webm={webm_path.stat().st_size // 1024} KB)"
+                f"(mp4={mp4_path.stat().st_size // 1024} KB, "
+                f"webm={webm_path.stat().st_size // 1024} KB, "
+                f"webp={webp_path.stat().st_size // 1024} KB)"
             )
 
 
 def _check_casts() -> None:
-    """Verify all committed WebM/MP4 cast files and poster PNGs via ffprobe and < 1.5 MB size bounds."""
+    """Verify all committed WebM/MP4/WebP cast files and poster PNGs via ffprobe/Pillow and < 1.5 MB bounds."""
     for stem in sorted(CAST_BUILDERS):
         for theme in ("light", "dark"):
             png_p = CASTS_DIR / f"{stem}-{theme}.png"
@@ -1061,7 +1096,18 @@ def _check_casts() -> None:
                 n_read = int(streams[0].get("nb_read_frames", 0))
                 if n_read != CAST_FRAMES:
                     raise RuntimeError(f"Cast {vid_p.name} expected {CAST_FRAMES} frames, got {n_read}")
-    print(f"make_tutorial_figures: verified {len(CAST_BUILDERS) * 2} cast bundles via ffprobe (< 1.5 MB each)")
+
+            webp_p = CASTS_DIR / f"{stem}-{theme}.webp"
+            if not webp_p.is_file():
+                raise RuntimeError(f"Missing animated WebP cast: {webp_p}")
+            n_webp = webp_p.stat().st_size
+            if n_webp < 4096 or n_webp > MAX_CAST_BYTES:
+                raise RuntimeError(f"Cast {webp_p.name} size {n_webp} outside [4 KB, 1.5 MB]")
+            with Image.open(webp_p) as im:
+                n_wf = int(getattr(im, "n_frames", 1))
+                if not getattr(im, "is_animated", False) or n_wf != CAST_FRAMES:
+                    raise RuntimeError(f"Cast {webp_p.name} expected {CAST_FRAMES} animated frames, got {n_wf}")
+    print(f"make_tutorial_figures: verified {len(CAST_BUILDERS) * 2} cast bundles (mp4/webm/webp/png, < 1.5 MB each)")
 
 
 def _render_c01(theme: str) -> bytes:
@@ -1211,7 +1257,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--casts",
         action="store_true",
-        help="Also encode the theme-aware WebM/MP4/PNG landing casts via ffmpeg.",
+        help="Also encode the theme-aware WebM/MP4/WebP/PNG landing casts via ffmpeg.",
     )
     parser.add_argument(
         "--check",

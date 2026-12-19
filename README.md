@@ -41,7 +41,15 @@
 </table>
 </div>
 
-**[Full documentation](https://szaghi.github.io/AMOS/)**: [tutorial](https://szaghi.github.io/AMOS/tutorial/) · [cookbook](https://szaghi.github.io/AMOS/cookbook/) · [guide](https://szaghi.github.io/AMOS/guide/) · [verification](https://szaghi.github.io/AMOS/verification/) · [API](https://szaghi.github.io/AMOS/api/)
+<table>
+<tr>
+<td width="33%"><a href="https://szaghi.github.io/AMOS/tutorial/03-sharp-ib-wakes"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/tutorial/casts/t03-curved-ib-wake-dark.webp"><img src="docs/public/tutorial/casts/t03-curved-ib-wake-light.webp" alt="Curved sharp-IB sphere manufactured solution and supersonic Clenshaw boundary layer"></picture></a><br><sub><b>Curved sharp-IB &amp; supersonic BL</b>: level-set wall fields and Mach 2 Clenshaw similarity profile</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/AMOS/tutorial/06-pic-quiet-and-vlasov"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/tutorial/casts/t06-whistler-vlasov-dark.webp"><img src="docs/public/tutorial/casts/t06-whistler-vlasov-light.webp" alt="Two-stage Vlasov-Maxwell PIC verification: nonlinear cold Whistler orbit and 1D3V thermal Weibel saturation"></picture></a><br><sub><b>Two-stage Vlasov-Maxwell PIC</b>: cold Whistler orbit and 1D3V continuum Weibel saturation</sub></td>
+<td width="33%"><a href="https://szaghi.github.io/AMOS/tutorial/08-adamrun-zones-observables"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/public/tutorial/t08-zone-order-split-dark.png"><img src="docs/public/tutorial/t08-zone-order-split-light.png" alt="Topological AMR zone error convergence separating 5th-order bulk from 2nd-order seam and IB skins"></picture></a><br><sub><b>Topological AMR zones</b>: 5th-order bulk isolated from 2nd-order 2:1 seam and IB skins</sub></td>
+</tr>
+</table>
+
+**[Full documentation](https://szaghi.github.io/AMOS/)**: [tutorial](https://szaghi.github.io/AMOS/tutorial/) · [cookbook](https://szaghi.github.io/AMOS/cookbook/) · [guide](https://szaghi.github.io/AMOS/guide/) · [reference](https://szaghi.github.io/AMOS/reference/) · [verification](https://szaghi.github.io/AMOS/verification/) · [API](https://szaghi.github.io/AMOS/api/)
 
 </div>
 
