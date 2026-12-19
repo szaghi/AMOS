@@ -1,0 +1,6 @@
+$ t03_sharp_ib_wakes
+curved wall no-slip & T == Tw (< 1e-15) : T
+adiabatic wall grad(T).n == 0 (< 1e-15) : T
+closed-form (C_dp, C_dv, Nu)  (< 1e-13) : T
+Mach 2 Sutherland adiabatic mode ID     : 5   SO(3) frame invariant (< 1e-14) : T
+Mach 4 Pr=1 Crocco-Busemann (< 1e-13)   : T

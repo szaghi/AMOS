@@ -84,7 +84,11 @@ export default withMermaid({
           text: 'Tutorial',
           collapsed: false,
           items: [
-            { text: 'All chapters', link: '/tutorial/' },
+            { text: 'All chapters',                      link: '/tutorial/' },
+            { text: '1. Clenshaw & Gauss-4',             link: '/tutorial/01-plumb-line' },
+            { text: '2. 3-D Periodic NS MMS & RK',       link: '/tutorial/02-periodic-ns-mms' },
+            { text: '3. Curved Sharp-IB & Supersonic BL', link: '/tutorial/03-sharp-ib-wakes' },
+            { text: '4. Visco-Resistive MHD & Tearing',  link: '/tutorial/04-mhd-shocks-tearing' },
           ],
         },
         {

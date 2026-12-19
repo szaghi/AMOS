@@ -1,0 +1,10 @@
+params          = amos_default_params()
+params%cx       = 0.10_R_P
+params%cy       = -0.05_R_P
+params%cz       = 0.08_R_P
+params%geom_a   = 0.45_R_P
+params%geom_b   = 0.45_R_P
+params%geom_c   = 0.45_R_P
+params%t_wall   = 1.40_R_P
+params%visc_law = AMOS_VISC_SUTHERLAND
+t0              = 0.25_R_P

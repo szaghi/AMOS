@@ -1,0 +1,6 @@
+$ t01_plumb_line
+Clenshaw value < 5e-15 : T   derivative < 3e-13 : T
+  cells    midpoint L2 err   order   Gauss-4 L2 err   order
+    8^3          5.940E-02      --        3.595E-10      --
+   16^3          1.504E-02    1.98        1.435E-12    7.97
+   32^3          3.773E-03    2.00        3.676E-15    8.61

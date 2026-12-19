@@ -1,0 +1,5 @@
+$ t04_mhd_shocks_tearing
+B = 0 bitwise NS reduction (diff == 0)  : T
+solenoidal curl(A) |div(B)| < 1e-15     : T
+Becker Mf=2.2 Rankine-Hugoniot < 1e-14  : T
+S=100 guide-field tearing growth gamma  : 0.02525

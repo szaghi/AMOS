@@ -1,0 +1,8 @@
+$ t02_periodic_ns_mms
+  mesh   Sutherland residual   const order   Suth order   power order
+  12^3          2.79E-02            --           --            --
+  24^3          1.97E-03          3.80         3.82          3.82
+  48^3          1.27E-04          3.96         3.95          3.95
+  steps   SSP-RK3 stage-time order   frozen-source order
+     20                       3.01                  1.00
+     40                       3.01                  1.00
