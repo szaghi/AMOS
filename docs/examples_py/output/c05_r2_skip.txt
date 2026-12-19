@@ -1,0 +1,3 @@
+$ amos --amos-repo clean_r verify --spec skip.toml --local-spec --runs g6 g8 g12
+amos verify: SEAL_ERROR: skip.toml: assertion #3 is marked skipped/disabled; Comparator forbids skipped checks
+[exit status 2]

@@ -106,6 +106,8 @@ export default withMermaid({
             { text: 'FD vs FV & RK Stage Injection',    link: '/cookbook/fd-vs-fv-cell-averages' },
             { text: 'SO(3) Tilted Reference Frames',    link: '/cookbook/rotation-and-tilted-frames' },
             { text: 'GPU Device Loops & Precision',     link: '/cookbook/device-loops-and-precision' },
+            { text: 'AMR Seam & IB Order Diagnosis',    link: '/cookbook/amr-seams-and-zone-diagnosis' },
+            { text: 'When AMOS Refuses (Exit Codes)',   link: '/cookbook/when-amos-refuses' },
           ],
         },
         {

@@ -1,0 +1,3 @@
+$ amos --amos-repo clean_r verify --spec loc.toml --local-spec --require-sealed --runs g6
+amos verify: SEAL_ERROR: Comparator seal violation: --local-spec cannot be combined with --require-sealed (T2 certificates require a sealed specification inside python/gates/)
+[exit status 2]

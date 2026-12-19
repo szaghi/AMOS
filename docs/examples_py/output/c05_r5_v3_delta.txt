@@ -1,0 +1,3 @@
+$ amos --amos-repo clean_r verify --spec v3.toml --local-spec --runs g6 g8 g12
+amos verify: SEAL_ERROR: v3.toml: V3 physical validation gate must explicitly declare `delta_model` (model discrepancy budget cannot be silently omitted)
+[exit status 2]

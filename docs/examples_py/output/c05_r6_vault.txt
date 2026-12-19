@@ -1,0 +1,3 @@
+$ amos audit-vault --vault-root bad_vault --pack tampered_pack
+amos audit-vault: FAIL: /tmp/amos-work/bad_vault/external/tampered_pack/data.h5:cd uses floating dtype float32; vault packs require strict float64
+[exit status 1]

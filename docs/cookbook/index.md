@@ -16,4 +16,11 @@ Short, self-contained recipes answering concrete solver-integration, diagnostic,
 | [`SO(3)` Rotations & Tilted 3-D Reference Frames](/cookbook/rotation-and-tilted-frames) | Tilt 1-D/axisymmetric Blasius, Becker MHD, circular coil, and cold Whistler solutions across all 3 Cartesian axes (`|R^T R - I| < 1e-15`) |
 | [Race-Free GPU Device Loops & Positive-Norm Reductions](/cookbook/device-loops-and-precision) | Offload `!$acc routine seq` calls without shared-temporary races, zero-mean denominator blowups, or consumer-GPU mixed-precision slowdowns |
 
+## Diagnostics & Troubleshooting
+
+| Recipe | Problem Solved |
+|---|---|
+| [Diagnosing AMR Seam & Immersed-Boundary Order Collapse](/cookbook/amr-seams-and-zone-diagnosis) | Read zone-split `(bulk, amr_2to1_skin, ib_skin, bc_skin)` observed-order tables to pinpoint prolongation vs cut-cell ghost bugs |
+| [When AMOS Refuses: Seal & Audit Troubleshooting](/cookbook/when-amos-refuses) | Understand every `GateSealError` (`exit 2`) and `VaultAuditError` (`exit 1`) refusal message and fix the root cause without weakening gates |
+
 Looking for the sequential 10-chapter walkthrough instead? Start at the [Tutorial](/tutorial/).

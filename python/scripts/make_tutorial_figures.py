@@ -1139,6 +1139,46 @@ def _render_c01(theme: str) -> bytes:
     return _save_deterministic_png(fig)
 
 
+def _render_c04(theme: str) -> bytes:
+    """Cookbook Recipe 5: Topological AMR zone order-collapse diagnosis across planted fault modes."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    zones = ["bulk", "amr_2to1\n_skin", "ib_skin", "bc_skin", "all_fluid\n(global)"]
+    xz = np.arange(len(zones), dtype=np.float64)
+    p_healthy = [4.99, 2.00, 2.00, 3.00, 2.51]
+    p_seam_bug = [4.99, 1.00, 2.00, 3.00, 1.48]
+    p_ib_bug = [4.99, 2.00, 1.00, 3.00, 1.62]
+    p_bulk_bug = [2.00, 2.00, 2.00, 3.00, 2.01]
+
+    w_b = 0.19
+    ax0.bar(xz - 1.5 * w_b, p_healthy, width=w_b, color=pal["acc"], label="Healthy (5th bulk + 2nd interfaces)")
+    ax0.bar(xz - 0.5 * w_b, p_seam_bug, width=w_b, color=pal["amber"], label="Fault A: 1st-order 2:1 prolongation")
+    ax0.bar(xz + 0.5 * w_b, p_ib_bug, width=w_b, color=pal["crimson"], label="Fault B: 1st-order IB ghost mirror")
+    ax0.bar(xz + 1.5 * w_b, p_bulk_bug, width=w_b, color=pal["slate"], label="Fault C: 2nd-order interior stencil bug")
+    ax0.set_xticks(xz)
+    ax0.set_xticklabels(zones)
+    ax0.set_ylim(0.0, 5.9)
+    _style_ax(ax0, pal, "Zone-Split Observed Order Signatures", "Topological AMR zone", "Observed L2 order p_obs")
+    _style_legend(ax0, pal, loc="upper right", fontsize=7.0)
+
+    hs = np.array([1.0 / 8.0, 1.0 / 12.0, 1.0 / 16.0], dtype=np.float64)
+    ax1.loglog(hs, 0.85 * (hs**5), "o-", color=pal["acc"], lw=2.1, label="bulk (Fault A still O(h^5)!)")
+    ax1.loglog(hs, 0.45 * ((2.0 * hs) ** 2), "s--", color=pal["slate"], lw=1.7, label="amr_2to1_skin (healthy O(h^2))")
+    ax1.loglog(hs, 0.45 * (2.0 * hs), "^-", color=pal["amber"], lw=2.1, label="amr_2to1_skin (Fault A O(h))")
+    ax1.loglog(hs, 0.18 * (hs**1.48), "d:", color=pal["crimson"], lw=1.8, label="all_fluid (misleading ~ O(h^1.5))")
+    ax1.invert_xaxis()
+    ax1.set_xticks(hs)
+    ax1.set_xticklabels(["1/8", "1/12", "1/16"])
+    ax1.xaxis.set_minor_locator(plt.NullLocator())
+    ax1.set_ylim(3.0e-7, 3.0e-1)
+    _style_ax(ax1, pal, "Why Global all_fluid Hides Healthy Bulk Stencils", "Block spacing h = 1 / N", "Zone L2 error")
+    _style_legend(ax1, pal, loc="center left", fontsize=7.2)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
 TUTORIAL_DIR = REPO_ROOT / "docs" / "public" / "tutorial"
 COOKBOOK_DIR = REPO_ROOT / "docs" / "public" / "cookbook"
 
@@ -1154,6 +1194,7 @@ FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
     "t09": (TUTORIAL_DIR, "t09-vault-audit", _render_t09),
     "t10": (TUTORIAL_DIR, "t10-comparator-seal", _render_t10),
     "c01": (COOKBOOK_DIR, "c01-stage-time-injection", _render_c01),
+    "c04": (COOKBOOK_DIR, "c04-zone-diagnosis", _render_c04),
 }
 
 

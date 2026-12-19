@@ -1,0 +1,3 @@
+$ amos --amos-repo clean_r verify --spec cnt.toml --local-spec --runs g6 g8 g12
+amos verify: SEAL_ERROR: cnt.toml: assertion count mismatch: spec declares expected_assertions=5, found 3 [[assertions]] entries
+[exit status 2]

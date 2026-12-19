@@ -1,0 +1,2 @@
+$ python c05_refusal_catalog.py
+prepared 6 deterministic refusal fixtures
