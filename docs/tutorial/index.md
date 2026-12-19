@@ -61,3 +61,25 @@ Python Truth & `Comparator` vault auditing:
 <<< @/examples_py/snippets/t00_quickstart_cli-audit_api.py{python}
 
 <<< @/examples_py/output/t00_quickstart_api.txt{text}
+
+## Building & Verifying the Examples Locally
+
+Every Fortran program in Chapters 1-7 links directly against `lib/gnu/static/libamos.a` the same way an external solver links AMOS, and every Python/CLI script in Chapters 5-10 runs against `python/.venv`:
+
+```bash
+# 1. Compile and drift-check all pure Fortran examples (Chapters 1-7)
+fobis fetch
+bash scripts/docs_examples.sh --check
+
+# 2. Execute and drift-check all Python Truth & Comparator CLI examples (Chapters 5-10)
+python/.venv/bin/python python/scripts/make_py_examples.py --check
+
+# 3. Verify all 10 light/dark figure pairs and 4 WebM/MP4 cast bundles
+python/.venv/bin/python python/scripts/make_tutorial_figures.py --check
+
+# 4. Build the API documentation and VitePress site
+fobis rule --ex makedoc
+```
+
+Chapter 7's multi-precision (`R4P` / `R16P`) and NVIDIA OpenACC LTO (`nvfortran -acc -gpu=cc89,lto,nofma`) output is stored under `docs/examples/device/t07_gpu_precision.txt`.
+
