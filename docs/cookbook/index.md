@@ -5,10 +5,15 @@ description: Task-oriented recipes for solver integration, 3-D SO(3) rotations, 
 
 # Cookbook
 
-Short, task-focused recipes answering specific integration, diagnostic, and extension questions across both halves of
-AMOS. Every executable recipe compiles against `lib/gnu/static/libamos.a` or runs against `amos_vv` under automated
-zero-drift checks.
+Short, self-contained recipes answering concrete solver-integration, diagnostic, and extension questions across both halves of AMOS. Every executable recipe compiles against `lib/gnu/static/libamos.a` (`scripts/docs_examples.sh`) or runs against `amos_vv` (`python/scripts/make_py_examples.py`) under CI drift gates.
 
-- Need the conceptual architecture first? Start with [Concepts](/guide/concepts).
-- Want a progressive walkthrough from Chapter 1 upward? Follow the [Tutorial](/tutorial/).
-- Looking up a specific module or TOML key? Jump to the [Reference Overview](/reference/) or [Verification Catalog](/verification/).
+## Solver Integration (Fortran Truth & GPU)
+
+| Recipe | Problem Solved |
+|---|---|
+| [Choose the Right Tier & Oracle](/cookbook/choose-tier-and-oracle) | Map any `FLUME` or `PRISM` physics regime to its exact `V1`/`V2`/`V3` Fortran module, Python observable, vault pack, and gate TOML |
+| [`FD` Pointwise vs `FV` Gauss-4 Cell Averages & RK Stages](/cookbook/fd-vs-fv-cell-averages) | Eliminate $O(h^2)$ midpoint initialization bias and $O(\Delta t)$ frozen-stage order collapse in multi-stage `SSP-RK(3,3)` finite-volume loops |
+| [`SO(3)` Rotations & Tilted 3-D Reference Frames](/cookbook/rotation-and-tilted-frames) | Tilt 1-D/axisymmetric Blasius, Becker MHD, circular coil, and cold Whistler solutions across all 3 Cartesian axes (`|R^T R - I| < 1e-15`) |
+| [Race-Free GPU Device Loops & Positive-Norm Reductions](/cookbook/device-loops-and-precision) | Offload `!$acc routine seq` calls without shared-temporary races, zero-mean denominator blowups, or consumer-GPU mixed-precision slowdowns |
+
+Looking for the sequential 10-chapter walkthrough instead? Start at the [Tutorial](/tutorial/).

@@ -1,0 +1,5 @@
+$ c02_so3_tilted_triad
+SO(3) |R^T R - I| & |det(R)-1| < 1e-15 : T
+tilted supersonic BL covariance < 1e-14: T
+tilted Becker MHD covariance < 1e-14   : T
+tilted coil & Whistler covar < 1e-14   : T

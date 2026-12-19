@@ -1,0 +1,5 @@
+$ c01_rk_stage_fv
+FV Gauss-4 cell_avg error < 1e-10 at h=1/16: T
+midpoint O(h^2) bias > 1e5 * Gauss-4 error : T
+SSP-RK3 FV stage-time order :  3.01   frozen-stage order :  1.00
+stage-time recovers O(dt^3) : T

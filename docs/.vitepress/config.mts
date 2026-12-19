@@ -101,7 +101,11 @@ export default withMermaid({
           text: 'Cookbook',
           collapsed: false,
           items: [
-            { text: 'All recipes', link: '/cookbook/' },
+            { text: 'All recipes',                      link: '/cookbook/' },
+            { text: 'Choose Tier & Oracle',             link: '/cookbook/choose-tier-and-oracle' },
+            { text: 'FD vs FV & RK Stage Injection',    link: '/cookbook/fd-vs-fv-cell-averages' },
+            { text: 'SO(3) Tilted Reference Frames',    link: '/cookbook/rotation-and-tilted-frames' },
+            { text: 'GPU Device Loops & Precision',     link: '/cookbook/device-loops-and-precision' },
           ],
         },
         {

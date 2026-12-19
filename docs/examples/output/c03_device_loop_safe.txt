@@ -1,0 +1,3 @@
+$ c03_device_loop_safe
+positive-norm zero-mean L2 well-posed   : T
+GPU reduction vs host Neumaier < 1e-14  : T

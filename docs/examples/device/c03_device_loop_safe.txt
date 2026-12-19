@@ -1,0 +1,7 @@
+=== nvfortran 26.9 RTX 4070 (-acc -gpu=cc89,lto,nofma -fast -Mnofma) ===
+positive-norm zero-mean L2 well-posed   : T
+GPU reduction vs host Neumaier < 1e-14  : T
+
+=== nvfortran 26.9 RTX 4070 (-acc -gpu=cc89,lto -fast, default FMA) ===
+positive-norm zero-mean L2 well-posed   : T
+GPU reduction vs host Neumaier < 1e-14  : T

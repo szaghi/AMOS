@@ -1064,7 +1064,83 @@ def _check_casts() -> None:
     print(f"make_tutorial_figures: verified {len(CAST_BUILDERS) * 2} cast bundles via ffprobe (< 1.5 MB each)")
 
 
+def _render_c01(theme: str) -> bytes:
+    """Cookbook Recipe 2: FV Gauss-4 vs midpoint spatial bias + SSP-RK(3,3) stage-time vs frozen-stage order."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    ns = np.array([8, 16, 32, 64], dtype=np.float64)
+    hs = 1.0 / ns
+    nodes, weights = leggauss(4)
+    err_gl4: list[float] = []
+    err_mid: list[float] = []
+    for n_int in (8, 16, 32, 64):
+        h = 1.0 / float(n_int)
+        # Smooth oscillatory mode f(x) = cos(4*pi*x) + 0.35*sin(6*pi*x): exact integral on [0, h]
+        xc = 0.5 * h
+        exact_avg = np.sin(4.0 * np.pi * h) / (4.0 * np.pi * h) + 0.35 * (1.0 - np.cos(6.0 * np.pi * h)) / (
+            6.0 * np.pi * h
+        )
+        xq = xc + 0.5 * h * nodes
+        fq = np.cos(4.0 * np.pi * xq) + 0.35 * np.sin(6.0 * np.pi * xq)
+        gl4_avg = 0.5 * float(np.sum(weights * fq))
+        mid_val = float(np.cos(4.0 * np.pi * xc) + 0.35 * np.sin(6.0 * np.pi * xc))
+        err_gl4.append(max(abs(gl4_avg - exact_avg), 1.0e-16))
+        err_mid.append(abs(mid_val - exact_avg))
+
+    ax0.loglog(hs, err_gl4, "o-", color=pal["acc"], lw=2.1, label="Gauss-4 _cell_avg (O(h^8))")
+    ax0.loglog(hs, err_mid, "s--", color=pal["crimson"], lw=2.0, label="Midpoint _state/_source (O(h^2) bias)")
+    ax0.invert_xaxis()
+    ax0.set_xticks(hs)
+    ax0.set_xticklabels(["1/8", "1/16", "1/32", "1/64"])
+    ax0.xaxis.set_minor_locator(plt.NullLocator())
+    _style_ax(ax0, pal, "FV Cell-Average Quadrature vs Midpoint Bias", "Cell width h = 1 / N", "Cell-average error")
+    _style_legend(ax0, pal, loc="lower left", fontsize=7.6)
+
+    nsteps_list = [12, 24, 48, 96]
+    dts = 0.24 / np.array(nsteps_list, dtype=np.float64)
+    lam = 1.8
+    omega = 5.0
+    t_end = 0.24
+    err_stage: list[float] = []
+    err_frozen: list[float] = []
+    for n_st in nsteps_list:
+        dt = t_end / float(n_st)
+        q_st = 1.0
+        q_fr = 1.0
+        for s_i in range(n_st):
+            tn = float(s_i) * dt
+            b0 = -omega * np.sin(omega * tn) + lam * np.cos(omega * tn)
+            b1 = -omega * np.sin(omega * (tn + dt)) + lam * np.cos(omega * (tn + dt))
+            b2 = -omega * np.sin(omega * (tn + 0.5 * dt)) + lam * np.cos(omega * (tn + 0.5 * dt))
+
+            q1 = q_st + dt * (-lam * q_st + b0)
+            q2 = 0.75 * q_st + 0.25 * (q1 + dt * (-lam * q1 + b1))
+            q_st = (1.0 / 3.0) * q_st + (2.0 / 3.0) * (q2 + dt * (-lam * q2 + b2))
+
+            q1f = q_fr + dt * (-lam * q_fr + b0)
+            q2f = 0.75 * q_fr + 0.25 * (q1f + dt * (-lam * q1f + b0))
+            q_fr = (1.0 / 3.0) * q_fr + (2.0 / 3.0) * (q2f + dt * (-lam * q2f + b0))
+
+        q_true = float(np.cos(omega * t_end))
+        err_stage.append(abs(q_st - q_true))
+        err_frozen.append(abs(q_fr - q_true))
+
+    ax1.loglog(dts, err_stage, "o-", color=pal["acc"], lw=2.1, label="Stage-time t_n + c_s dt (O(dt^3))")
+    ax1.loglog(dts, err_frozen, "s--", color=pal["amber"], lw=2.0, label="Frozen t_n across stages (O(dt))")
+    ax1.invert_xaxis()
+    ax1.set_xticks(dts)
+    ax1.set_xticklabels(["0.020", "0.010", "0.005", "0.0025"])
+    ax1.xaxis.set_minor_locator(plt.NullLocator())
+    _style_ax(ax1, pal, "SSP-RK(3,3) Stage-Time vs Frozen-Time Forcing", "Time step dt", "Final cell-average error")
+    _style_legend(ax1, pal, loc="lower left", fontsize=7.6)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
 TUTORIAL_DIR = REPO_ROOT / "docs" / "public" / "tutorial"
+COOKBOOK_DIR = REPO_ROOT / "docs" / "public" / "cookbook"
 
 FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
     "t01": (TUTORIAL_DIR, "t01-gauss4-vs-midpoint", _render_t01),
@@ -1077,6 +1153,7 @@ FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
     "t08": (TUTORIAL_DIR, "t08-zone-order-split", _render_t08),
     "t09": (TUTORIAL_DIR, "t09-vault-audit", _render_t09),
     "t10": (TUTORIAL_DIR, "t10-comparator-seal", _render_t10),
+    "c01": (COOKBOOK_DIR, "c01-stage-time-injection", _render_c01),
 }
 
 
