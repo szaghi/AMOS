@@ -98,8 +98,9 @@ endmodule amos_test_device_table_mod
 
 program amos_test_device_core
 !< Verify OpenACC 3-D loop offload of POD `amos_params_t`, Clenshaw evaluation, and 64-pt Gauss-Legendre cell averages.
-use amos, only : I4P, R_P, amos_params_t, amos_default_params, &
-                 amos_clenshaw_eval_d1_piecewise, amos_clenshaw_cell_avg_3d_oriented
+use amos, only : I4P, R_P, AMOS_BL_M2P0_SUTH_ADI, amos_params_t, amos_default_params, &
+                 amos_clenshaw_eval_d1_piecewise, amos_clenshaw_cell_avg_3d_oriented, &
+                 amos_ode_bl_state, amos_ode_mhd_state
 use amos_test_device_table_mod, only : EXP_SIN_NPANELS, EXP_SIN_NCOEFF, EXP_SIN_KNOTS, EXP_SIN_COEFF
 implicit none
 
@@ -109,6 +110,7 @@ type(amos_params_t)     :: params
 real(R_P)               :: dx, dy, dz
 real(R_P)               :: val_cpu(NI, NJ, NK), dval_cpu(NI, NJ, NK), avg_cpu(NI, NJ, NK)
 real(R_P)               :: val_gpu(NI, NJ, NK), dval_gpu(NI, NJ, NK), avg_gpu(NI, NJ, NK)
+real(R_P)               :: loc_a_cpu(5, NI), loc_a_gpu(5, NI), loc_b_cpu(9, NI), loc_b_gpu(9, NI)
 real(R_P)               :: xc, yc, zc, xi, v_loc, dv_loc, max_diff, tol_host_dev
 integer(I4P)            :: i, j, k
 
@@ -170,5 +172,47 @@ tol_host_dev = 16.0_R_P * epsilon(1.0_R_P)
 #endif
 
 if (max_diff > tol_host_dev) error stop 'CPU vs GPU OpenACC Clenshaw/Gauss-4 parity failed'
+
+! Regression check for nvfortran 26.9 OpenACC LTO: two distinct `!$acc routine seq` procedures in one translation
+! unit each declaring a local `type(amos_params_t)` initialized via `amos_default_params()`.
+do i = 1_I4P, NI
+   call device_local_params_a(i, loc_a_cpu(:, i))
+   call device_local_params_b(i, loc_b_cpu(:, i))
+enddo
+!$acc parallel loop gang vector copyout(loc_a_gpu, loc_b_gpu)
+do i = 1_I4P, NI
+   call device_local_params_a(i, loc_a_gpu(:, i))
+   call device_local_params_b(i, loc_b_gpu(:, i))
+enddo
+!$acc end parallel loop
+
+max_diff = max(maxval(abs(loc_a_gpu - loc_a_cpu)), maxval(abs(loc_b_gpu - loc_b_cpu)))
+if (max_diff > tol_host_dev) error stop 'CPU vs GPU local amos_params_t in multiple acc routines failed'
+
 print '(A)', 'amos_test_device_core: ok'
+
+contains
+   pure subroutine device_local_params_a(idx, q5)
+   !< First `!$acc routine seq` with a local `type(amos_params_t)` variable.
+   integer(I4P), intent(in)  :: idx
+   real(R_P),    intent(out) :: q5(5)
+   type(amos_params_t)       :: p_loc
+   !$acc routine seq
+
+   p_loc         = amos_default_params()
+   p_loc%mode_id = AMOS_BL_M2P0_SUTH_ADI
+   call amos_ode_bl_state(0.5_R_P, 0.25_R_P * real(idx, R_P), 0.0_R_P, p_loc, q5)
+   endsubroutine device_local_params_a
+
+   pure subroutine device_local_params_b(idx, q9)
+   !< Second `!$acc routine seq` in the same file with a local `type(amos_params_t)` variable.
+   integer(I4P), intent(in)  :: idx
+   real(R_P),    intent(out) :: q9(9)
+   type(amos_params_t)       :: p_loc
+   !$acc routine seq
+
+   p_loc         = amos_default_params()
+   p_loc%mode_id = 1_I4P + mod(idx - 1_I4P, 3_I4P)
+   call amos_ode_mhd_state(-3.0_R_P + 0.5_R_P * real(idx, R_P), 0.0_R_P, 0.0_R_P, 0.0_R_P, p_loc, q9)
+   endsubroutine device_local_params_b
 endprogram amos_test_device_core

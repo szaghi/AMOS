@@ -75,48 +75,51 @@ integer(I4P), parameter :: AMOS_WALL_ADIABATIC  = 1_I4P !< Adiabatic no-slip wal
 type :: amos_params_t
    !< POD value struct carrying thermodynamic, geometric, MHD, and EM/PIC parameters into device kernels.
    !<
-   !< No allocatable or pointer components: safe for by-value or present-table transfer into `!$acc routine seq` and
-   !< `!$omp declare target` procedures across gfortran, nvfortran, ifx, and LFortran.
-   real(R_P)    :: gamma     = 1.4_R_P     !< Ratio of specific heats c_p / c_v.
-   real(R_P)    :: r_gas     = 1.0_R_P     !< Specific gas constant R.
-   real(R_P)    :: mu0_visc  = 1.0e-2_R_P  !< Reference dynamic shear viscosity mu_0.
-   real(R_P)    :: zeta_bulk = 0.0_R_P     !< Bulk viscosity zeta (Stokes hypothesis when 0).
-   real(R_P)    :: prandtl   = 0.71_R_P    !< Molecular Prandtl number Pr = mu * c_p / kappa.
-   real(R_P)    :: t_ref     = 1.0_R_P     !< Reference temperature T_ref for Sutherland / power viscosity.
-   real(R_P)    :: s_suth    = 0.3686_R_P  !< Sutherland temperature S (same units as T_ref).
-   real(R_P)    :: visc_exp  = 0.75_R_P    !< Power-law viscosity exponent omega.
-   integer(I4P) :: visc_law  = 0_I4P       !< Viscosity model selector (AMOS_VISC_*).
-   real(R_P)    :: lx        = 1.0_R_P     !< Domain period or reference length along x.
-   real(R_P)    :: ly        = 1.0_R_P     !< Domain period or reference length along y.
-   real(R_P)    :: lz        = 1.0_R_P     !< Domain period or reference length along z.
-   real(R_P)    :: amp       = 0.1_R_P     !< Perturbation / manufactured-mode amplitude.
-   real(R_P)    :: mach_inf  = 0.5_R_P     !< Freestream Mach number M_inf.
-   real(R_P)    :: re_inf    = 100.0_R_P   !< Freestream Reynolds number Re.
-   real(R_P)    :: t_wall    = 1.0_R_P     !< Isothermal wall temperature T_w.
-   integer(I4P) :: wall_bc   = 0_I4P       !< Immersed-wall thermal BC (AMOS_WALL_*).
-   real(R_P)    :: geom_a    = 0.5_R_P     !< Level-set semi-axis a along x (sphere radius when a = b = c).
-   real(R_P)    :: geom_b    = 0.5_R_P     !< Level-set semi-axis b along y.
-   real(R_P)    :: geom_c    = 0.5_R_P     !< Level-set semi-axis c along z.
-   real(R_P)    :: cx        = 0.0_R_P     !< Geometry / profile origin x_0.
-   real(R_P)    :: cy        = 0.0_R_P     !< Geometry / profile origin y_0.
-   real(R_P)    :: cz        = 0.0_R_P     !< Geometry / profile origin z_0.
-   real(R_P)    :: alpha_rot = 0.0_R_P     !< Azimuthal 3-D frame rotation angle alpha [rad].
-   real(R_P)    :: beta_rot  = 0.0_R_P     !< Polar / elevation 3-D frame rotation angle beta [rad].
-   real(R_P)    :: eta_mhd   = 1.0e-2_R_P  !< Magnetic diffusivity / resistivity eta.
-   real(R_P)    :: ch_glm    = 1.0_R_P     !< GLM hyperbolic divergence-cleaning wave speed c_h.
-   real(R_P)    :: cp_glm    = 1.0_R_P     !< GLM parabolic damping parameter c_p.
-   real(R_P)    :: gx        = 0.0_R_P     !< External gravitational acceleration g_x.
-   real(R_P)    :: gy        = 0.0_R_P     !< External gravitational acceleration g_y.
-   real(R_P)    :: gz        = 0.0_R_P     !< External gravitational acceleration g_z.
-   real(R_P)    :: eps0      = 1.0_R_P     !< Vacuum permittivity epsilon_0.
-   real(R_P)    :: mu0_em    = 1.0_R_P     !< Vacuum permeability mu_0.
-   real(R_P)    :: c_light   = 1.0_R_P     !< Vacuum speed of light c.
-   real(R_P)    :: q_charge  = -1.0_R_P    !< Species charge q.
-   real(R_P)    :: m_mass    = 1.0_R_P     !< Species mass m.
-   real(R_P)    :: omega_pe  = 1.0_R_P     !< Electron plasma frequency omega_pe.
-   real(R_P)    :: omega_ce  = 0.0_R_P     !< Electron cyclotron frequency omega_ce.
-   real(R_P)    :: nu_coll   = 0.0_R_P     !< Cold-plasma collision frequency nu.
-   integer(I4P) :: mode_id   = 1_I4P       !< Sub-case / preset selector.
+   !< No allocatable or pointer components, and intentionally no default component initializers: initialize every
+   !< instance via `params = amos_default_params()`. Omitting default component initializers avoids an `nvfortran 26.9`
+   !< OpenACC device-LTO code-generation bug (`nvnvvmd` emits duplicate `@_st_<hash>__amos_parameters_12` static
+   !< initializer globals when two `!$acc routine seq` procedures in one translation unit declare local `amos_params_t`
+   !< variables) while keeping by-value and `copyin` transfer safe across gfortran, nvfortran, ifx, and LFortran.
+   real(R_P)    :: gamma     !< Ratio of specific heats c_p / c_v (default 1.4).
+   real(R_P)    :: r_gas     !< Specific gas constant R (default 1.0).
+   real(R_P)    :: mu0_visc  !< Reference dynamic shear viscosity mu_0 (default 1.0e-2).
+   real(R_P)    :: zeta_bulk !< Bulk viscosity zeta (Stokes hypothesis when 0; default 0.0).
+   real(R_P)    :: prandtl   !< Molecular Prandtl number Pr = mu * c_p / kappa (default 0.71).
+   real(R_P)    :: t_ref     !< Reference temperature T_ref for Sutherland / power viscosity (default 1.0).
+   real(R_P)    :: s_suth    !< Sutherland temperature S in same units as T_ref (default 0.3686).
+   real(R_P)    :: visc_exp  !< Power-law viscosity exponent omega (default 0.75).
+   integer(I4P) :: visc_law  !< Viscosity model selector AMOS_VISC_* (default AMOS_VISC_CONSTANT).
+   real(R_P)    :: lx        !< Domain period or reference length along x (default 1.0).
+   real(R_P)    :: ly        !< Domain period or reference length along y (default 1.0).
+   real(R_P)    :: lz        !< Domain period or reference length along z (default 1.0).
+   real(R_P)    :: amp       !< Perturbation / manufactured-mode amplitude (default 0.1).
+   real(R_P)    :: mach_inf  !< Freestream Mach number M_inf (default 0.5).
+   real(R_P)    :: re_inf    !< Freestream Reynolds number Re (default 100.0).
+   real(R_P)    :: t_wall    !< Isothermal wall temperature T_w (default 1.0).
+   integer(I4P) :: wall_bc   !< Immersed-wall thermal BC AMOS_WALL_* (default AMOS_WALL_ISOTHERMAL).
+   real(R_P)    :: geom_a    !< Level-set semi-axis a along x / major radius (default 0.5).
+   real(R_P)    :: geom_b    !< Level-set semi-axis b along y / minor radius (default 0.5).
+   real(R_P)    :: geom_c    !< Level-set semi-axis c along z (default 0.5).
+   real(R_P)    :: cx        !< Geometry / profile origin x_0 (default 0.0).
+   real(R_P)    :: cy        !< Geometry / profile origin y_0 (default 0.0).
+   real(R_P)    :: cz        !< Geometry / profile origin z_0 (default 0.0).
+   real(R_P)    :: alpha_rot !< Azimuthal 3-D frame rotation angle alpha [rad] (default 0.0).
+   real(R_P)    :: beta_rot  !< Polar / elevation 3-D frame rotation angle beta [rad] (default 0.0).
+   real(R_P)    :: eta_mhd   !< Magnetic diffusivity / resistivity eta (default 1.0e-2).
+   real(R_P)    :: ch_glm    !< GLM hyperbolic divergence-cleaning wave speed c_h (default 1.0).
+   real(R_P)    :: cp_glm    !< GLM parabolic damping parameter c_p (default 1.0).
+   real(R_P)    :: gx        !< External gravitational acceleration g_x (default 0.0).
+   real(R_P)    :: gy        !< External gravitational acceleration g_y (default 0.0).
+   real(R_P)    :: gz        !< External gravitational acceleration g_z (default 0.0).
+   real(R_P)    :: eps0      !< Vacuum permittivity epsilon_0 (default 1.0).
+   real(R_P)    :: mu0_em    !< Vacuum permeability mu_0 (default 1.0).
+   real(R_P)    :: c_light   !< Vacuum speed of light c (default 1.0).
+   real(R_P)    :: q_charge  !< Species charge q (default -1.0).
+   real(R_P)    :: m_mass    !< Species mass m (default 1.0).
+   real(R_P)    :: omega_pe  !< Electron plasma frequency omega_pe (default 1.0).
+   real(R_P)    :: omega_ce  !< Electron cyclotron frequency omega_ce (default 0.0).
+   real(R_P)    :: nu_coll   !< Cold-plasma collision frequency nu (default 0.0).
+   integer(I4P) :: mode_id   !< Sub-case / preset selector (default 1).
 endtype amos_params_t
 
 contains

@@ -44,6 +44,10 @@ On consumer GPUs (NVIDIA Ada/Ampere/Blackwell RTX with 1:64 `FP64:FP32` throughp
 - **Verification & order studies (`V1`/`V2`):** build both your solver and AMOS in pure `R8P` (`static-gnu` / `static-nvf`, or `tests-gnu-r16` on host CPU when probing below $10^{-15}$);
 - **High-throughput single-precision production runs:** build AMOS in pure `R4P` (`static-gnu-r4` / `static-nvf-r4`, `-D_R_P_IS_R4P`) and use Neumaier-compensated RK accumulation on the solver state.
 
+## Rule 5: Always Initialize `amos_params_t` via `amos_default_params()`
+
+`type(amos_params_t)` intentionally omits Fortran default component initializers (`real(R_P) :: gamma = 1.4_R_P`, etc.): in `nvfortran 26.9` with `-acc -gpu=...,lto`, declaring local variables of a default-initialized derived type inside two distinct `!$acc routine seq` procedures of the same translation unit emits duplicate LLVM static-initializer globals (`@_st_<hash>__amos_parameters_12`) and aborts `nvnvvmd`. Always initialize via `params = amos_default_params()`, which is `pure`, `!$acc routine seq`, and `!$omp declare target` so it works identically on the host (passed via `copyin(params)`) and inside device subroutines.
+
 <details><summary>The complete program (<code>docs/examples/src/c03_device_loop_safe.F90</code>)</summary>
 
 <<< @/examples/snippets/c03_device_loop_safe.F90{fortran}
