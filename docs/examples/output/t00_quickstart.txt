@@ -1,0 +1,4 @@
+$ t00_quickstart
+positive density & energy : T
+zero-mean periodic source : T
+mean density on [0, L]^3  : 1.00000

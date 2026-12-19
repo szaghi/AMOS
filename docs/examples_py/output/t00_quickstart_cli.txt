@@ -1,0 +1,3 @@
+$ amos self-test --operator norms && amos audit-vault --pack vlasov_landau_weibel
+amos self-test [norms]: ok (bulk=4.9945, seam=2.0000, ib=2.0000, rank_diff=0.00e+00)
+amos audit-vault: ok orthogonal/vlasov_landau_weibel (62.5 KB, 34 datasets, 8 physics checks, u_ref=3.81e-06)

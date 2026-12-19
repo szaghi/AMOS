@@ -11,9 +11,10 @@ authors    = Stefano Zaghi
 # fobis scaffold: CI runs in the fortran-toolchains images; the matrix builds tests-$TOOLCHAIN_FAMILY
 # (gnu, nvf, intel, lfortran) on every Linux vendor and runs scripts/run_tests.sh
 [scaffold]
-toolchain = linux-gnu
-matrix    = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
-fpm       = true
+toolchain     = linux-gnu
+matrix        = linux-gnu linux-nvhpc linux-oneapi linux-lfortran
+fpm           = true
+docs_examples = docs/examples
 
 # fobis ecosystem check: what proves this project still works against a dependency's working copy
 [ecosystem]

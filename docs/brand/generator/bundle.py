@@ -225,7 +225,8 @@ def build_texts():
         "// AMOS docs theme: VitePress default theme + Sumi family tokens in Hisui on Similitudo grey.\n"
         "import DefaultTheme from 'vitepress/theme-without-fonts'\n"
         "import './fonts.css'\n"
-        "import './custom.css'\n\n"
+        "import './custom.css'\n"
+        "import './layout.css'\n\n"
         "export default DefaultTheme\n"
     )
 

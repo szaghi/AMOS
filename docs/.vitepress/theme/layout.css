@@ -1,0 +1,62 @@
+/* docs/.vitepress/theme/layout.css
+ * Tutorial, Cookbook, cast card, and gallery layout rules for AMOS.
+ * Kept separate from bundle.py-generated custom.css so brand token checks stay byte-exact.
+ */
+
+.vp-doc .amos-casts,
+.vp-doc .amos-gallery {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 16px 0 24px;
+}
+
+@media (min-width: 640px) {
+  .vp-doc .amos-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vp-doc .amos-casts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .vp-doc .amos-casts .amos-cast {
+    flex: var(--ar, 1.5) 1 0;
+    min-width: 0;
+  }
+  .vp-doc .amos-casts .amos-cast-wide {
+    flex-basis: 100%;
+  }
+}
+
+.vp-doc .amos-cast {
+  margin: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--vp-c-bg-soft);
+}
+
+.vp-doc .amos-cast video {
+  width: 100%;
+  height: auto;
+  vertical-align: top;
+}
+
+.vp-doc .amos-cast figcaption,
+.vp-doc .amos-gallery span {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .amos-cast figcaption {
+  padding: 10px 14px;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc img.light-only,
+.vp-doc img.dark-only {
+  border-radius: 6px;
+  margin: 12px 0;
+}

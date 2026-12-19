@@ -1,4 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { withMermaid } from 'vitepress-plugin-mermaid'
+
+// formal's module tree (docs/api/_sidebar.json), populated by `npm run docs:api` before `vitepress build`
+const apiSidebarFile = resolve(__dirname, '../api/_sidebar.json')
+const apiSidebar = existsSync(apiSidebarFile) ? JSON.parse(readFileSync(apiSidebarFile, 'utf-8')) : []
 
 export default withMermaid({
   title: 'AMOS',
@@ -48,55 +54,85 @@ export default withMermaid({
   themeConfig: {
     logo: { light: '/logo-nav.svg', dark: '/logo-nav-dark.svg', alt: 'AMOS' },
     nav: [
-      { text: 'Home',   link: '/' },
-      { text: 'Guide',  link: '/guide/' },
-      { text: 'API',    link: '/api/' },
-      { text: 'GitHub', link: 'https://github.com/szaghi/AMOS' },
+      { text: 'Start',        link: '/guide/' },
+      { text: 'Tutorial',     link: '/tutorial/' },
+      { text: 'Cookbook',     link: '/cookbook/' },
+      { text: 'Reference',    link: '/reference/' },
+      { text: 'Verification', link: '/verification/' },
+      { text: 'API',          link: '/api/' },
+      { text: 'GitHub',       link: 'https://github.com/szaghi/AMOS' },
     ],
 
-    sidebar: [
-      {
-        text: 'Start here',
-        items: [
-          { text: 'About',        link: '/guide/' },
-          { text: 'Installation', link: '/guide/installation' },
-          { text: 'Quick Start',  link: '/guide/quickstart' },
-          { text: 'Comparator Gates', link: '/guide/comparator-gates' },
-        ],
-      },
-      {
-        text: 'Reference',
-        items: [
-          { text: 'Clenshaw & Gauss-4', link: '/reference/clenshaw' },
-          { text: 'SymPy Codegen',      link: '/reference/codegen' },
-          { text: 'AdamRun & Zone Norms', link: '/reference/observables-norms' },
-          { text: 'Gate & Vault Schema', link: '/reference/gate-schema' },
-        ],
-      },
-      {
-        text: 'Verification Catalog',
-        items: [
-          { text: 'Curved IB NS MMS',   link: '/verification/mms-ns-ib' },
-          { text: 'Tilted Compressible BL', link: '/verification/compressible-bl' },
-          { text: 'Nagata Sphere & IB Wakes', link: '/verification/nagata-sphere' },
-          { text: 'Visco-Resistive MHD MMS', link: '/verification/mms-mhd' },
-          { text: 'Becker Shock & Tearing MHD', link: '/verification/becker-tearing-mhd' },
-          { text: '3D Spectral MHD Companion', link: '/verification/spectral-mhd-companion' },
-          { text: 'Chapelier Compressible TGV', link: '/verification/compressible-tgv-vault' },
-          { text: 'PRISM EM Coils & PEC Mie', link: '/verification/prism-em-exact' },
-          { text: 'Cold-Plasma Fresnel Slab', link: '/verification/fresnel-plasma-slab' },
-          { text: 'Quiet-Start Cold PIC Oracles', link: '/verification/pic-quiet-oracles' },
-          { text: '1D3V Continuum Vlasov Companion', link: '/verification/continuum-vlasov-companion' },
-        ],
-      },
-      {
-        text: 'Project',
-        items: [
-          { text: 'Contributing', link: '/guide/contributing' },
-          { text: 'Changelog',    link: '/guide/changelog' },
-        ],
-      },
-    ],
+    sidebar: {
+      '/api/': [
+        { text: 'Back to the documentation', link: '/guide/' },
+        { text: 'API', items: [{ text: 'Overview', link: '/api/' }] },
+        ...apiSidebar,
+      ],
+      '/': [
+        {
+          text: 'Start here',
+          items: [
+            { text: 'About',            link: '/guide/' },
+            { text: 'Installation',     link: '/guide/installation' },
+            { text: 'Quick Start',      link: '/guide/quickstart' },
+            { text: 'Concepts',         link: '/guide/concepts' },
+            { text: 'Comparator Gates', link: '/guide/comparator-gates' },
+          ],
+        },
+        {
+          text: 'Tutorial',
+          collapsed: false,
+          items: [
+            { text: 'All chapters', link: '/tutorial/' },
+          ],
+        },
+        {
+          text: 'Cookbook',
+          collapsed: false,
+          items: [
+            { text: 'All recipes', link: '/cookbook/' },
+          ],
+        },
+        {
+          text: 'Reference',
+          collapsed: true,
+          items: [
+            { text: 'Feature Map',          link: '/reference/' },
+            { text: 'Clenshaw & Gauss-4',   link: '/reference/clenshaw' },
+            { text: 'SymPy Codegen',        link: '/reference/codegen' },
+            { text: 'AdamRun & Zone Norms', link: '/reference/observables-norms' },
+            { text: 'Gate & Vault Schema',  link: '/reference/gate-schema' },
+          ],
+        },
+        {
+          text: 'Verification Catalog',
+          collapsed: true,
+          items: [
+            { text: 'Overview & Gate Matrix',          link: '/verification/' },
+            { text: 'Curved IB NS MMS',                link: '/verification/mms-ns-ib' },
+            { text: 'Tilted Compressible BL',          link: '/verification/compressible-bl' },
+            { text: 'Nagata Sphere & IB Wakes',        link: '/verification/nagata-sphere' },
+            { text: 'Visco-Resistive MHD MMS',         link: '/verification/mms-mhd' },
+            { text: 'Becker Shock & Tearing MHD',      link: '/verification/becker-tearing-mhd' },
+            { text: '3D Spectral MHD Companion',       link: '/verification/spectral-mhd-companion' },
+            { text: 'Chapelier Compressible TGV',      link: '/verification/compressible-tgv-vault' },
+            { text: 'PRISM EM Coils & PEC Mie',        link: '/verification/prism-em-exact' },
+            { text: 'Cold-Plasma Fresnel Slab',        link: '/verification/fresnel-plasma-slab' },
+            { text: 'Quiet-Start Cold PIC Oracles',    link: '/verification/pic-quiet-oracles' },
+            { text: '1D3V Continuum Vlasov Companion', link: '/verification/continuum-vlasov-companion' },
+          ],
+        },
+        {
+          text: 'Project',
+          collapsed: true,
+          items: [
+            { text: 'Contributing', link: '/guide/contributing' },
+            { text: 'Changelog',    link: '/guide/changelog' },
+          ],
+        },
+      ],
+    },
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/szaghi/AMOS' },
