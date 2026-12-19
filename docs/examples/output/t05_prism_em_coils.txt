@@ -1,0 +1,5 @@
+$ t05_prism_em_coils
+AGM Legendre identity & Biot-Savart (< 2e-15) : T
+PEC cavity wall n x A = 0, n . B = 0 (< 1e-14): T
+PEC cavity modal vs Ewald J dual (< 5e-14)    : T
+3-D PEC sphere Mie BCs & interior 0 (< 1e-13) : T

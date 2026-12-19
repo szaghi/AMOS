@@ -49,4 +49,4 @@ Use `amos_ode_mhd` with non-zero `(alpha_rot, beta_rot)` to test shock-capturing
 
 </details>
 
-Next: [All Tutorial chapters](/tutorial/).
+Next: [5. PRISM Coils, PEC Cavities, 3-D Mie & Dispersive Plasma Slabs](/tutorial/05-prism-em-coils-fresnel).

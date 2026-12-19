@@ -27,10 +27,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EX_ROOT = REPO_ROOT / "docs" / "examples_py"
-MARKER_RE = re.compile(r"^\s*#(run|region|endregion)\b")
-REGION_START_RE = re.compile(r"^\s*#region\s+([A-Za-z0-9_-]+)\s*$")
-REGION_END_RE = re.compile(r"^\s*#endregion\s+([A-Za-z0-9_-]+)\s*$")
-RUN_RE = re.compile(r"^\s*#run\s+(-s\s+)?([A-Za-z0-9_-]+)\s+(.+?)\s*$")
+MARKER_RE = re.compile(r"^\s*#\s*(run|region|endregion)\b")
+REGION_START_RE = re.compile(r"^\s*#\s*region\s+([A-Za-z0-9_-]+)\s*$")
+REGION_END_RE = re.compile(r"^\s*#\s*endregion\s+([A-Za-z0-9_-]+)\s*$")
+RUN_RE = re.compile(r"^\s*#\s*run\s+(-s\s+)?([A-Za-z0-9_-]+)\s+(.+?)\s*$")
 
 
 def _slice_source(src_path: Path) -> dict[str, str]:

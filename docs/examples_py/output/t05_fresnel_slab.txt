@@ -1,0 +1,4 @@
+$ python t05_fresnel_slab.py
+core cutoffs (omega_L, omega_R) : (1.5248, 2.1248)
+oblique TM & Faraday unitarity  : True
+discrete D(G)_6 div(D)-rho,divB : True

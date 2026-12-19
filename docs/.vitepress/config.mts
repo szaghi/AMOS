@@ -89,6 +89,9 @@ export default withMermaid({
             { text: '2. 3-D Periodic NS MMS & RK',       link: '/tutorial/02-periodic-ns-mms' },
             { text: '3. Curved Sharp-IB & Supersonic BL', link: '/tutorial/03-sharp-ib-wakes' },
             { text: '4. Visco-Resistive MHD & Tearing',  link: '/tutorial/04-mhd-shocks-tearing' },
+            { text: '5. PRISM Coils, Mie & Fresnel',     link: '/tutorial/05-prism-em-coils-fresnel' },
+            { text: '6. Two-Stage Vlasov-Maxwell PIC',   link: '/tutorial/06-pic-quiet-and-vlasov' },
+            { text: '7. GPU OpenACC & R4P/R8P/R16P',     link: '/tutorial/07-gpu-openacc-precision' },
           ],
         },
         {

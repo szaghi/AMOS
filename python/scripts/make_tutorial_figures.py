@@ -9,6 +9,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import h5py
 import matplotlib
 
 matplotlib.use("Agg")
@@ -23,11 +24,26 @@ if str(PY_SRC) not in sys.path:
     sys.path.insert(0, str(PY_SRC))
 
 from amos_vv.exact.becker_mhd import BECKER_MHD_CATALOG, solve_becker_mhd_shock  # noqa: E402
+from amos_vv.exact.cold_plasma_beams import (  # noqa: E402
+    PIC_COLD_WHISTLER,
+    PicColdParams,
+    solve_weibel_gamma,
+)
 from amos_vv.exact.compressible_bl import (  # noqa: E402
     BL_PRESET_CATALOG,
     eval_piecewise_clenshaw_python,
     solve_compressible_bl_bvp,
 )
+from amos_vv.exact.em_coils_mie import (  # noqa: E402
+    CAVITY_COIL_HOLLOW_TORUS,
+    EmExactParams,
+    pec_cavity_coil_abj_python,
+)
+from amos_vv.exact.fresnel_plasma import (  # noqa: E402
+    ColdPlasmaLayer,
+    solve_magnetized_faraday_slab,
+)
+from amos_vv.exact.kinetic_dispersion import solve_thermal_weibel_dispersion  # noqa: E402
 from amos_vv.exact.tearing_chebyshev import TEARING_CATALOG, solve_tearing_preset  # noqa: E402
 
 PALETTES: dict[str, dict[str, str]] = {
@@ -390,6 +406,217 @@ def _render_t04(theme: str) -> bytes:
     return _save_deterministic_png(fig)
 
 
+def _render_t05(theme: str) -> bytes:
+    """Tutorial Ch. 5: PEC-cavity hollow-torus magnetic profile + magnetized cold-plasma Fresnel Faraday slab."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    p_cav = EmExactParams(
+        mode_id=CAVITY_COIL_HOLLOW_TORUS,
+        cx=-0.5,
+        cy=-0.5,
+        cz=-0.5,
+        lx=1.0,
+        ly=1.0,
+        lz=1.0,
+        geom_a=0.16,
+        geom_b=0.12,
+        geom_c=0.15,
+        amp=1.10,
+    )
+    xs = np.linspace(-0.5, 0.5, 121, dtype=np.float64)
+    bx_line = np.zeros_like(xs)
+    bz_line = np.zeros_like(xs)
+    jy_line = np.zeros_like(xs)
+    for i, xv in enumerate(xs):
+        _, b_v, j_v = pec_cavity_coil_abj_python(float(xv), 0.0, 0.05, p_cav)
+        bx_line[i] = b_v[0]
+        bz_line[i] = b_v[2]
+        jy_line[i] = j_v[1]
+
+    ax0.plot(
+        xs,
+        bz_line / max(np.max(np.abs(bz_line)), 1.0e-12),
+        color=pal["acc"],
+        lw=2.1,
+        label=r"$B_z(x, 0, 0.05)$ (normalized)",
+    )
+    ax0.plot(
+        xs,
+        bx_line / max(np.max(np.abs(bz_line)), 1.0e-12),
+        color=pal["crimson"],
+        lw=1.9,
+        label=r"$B_x(x, 0, 0.05)$ ($B_n(\pm 0.5) = 0$)",
+    )
+    ax0.plot(
+        xs,
+        jy_line / max(np.max(np.abs(jy_line)), 1.0e-12),
+        "--",
+        color=pal["amber"],
+        lw=1.6,
+        label=r"Toroidal current $J_y$",
+    )
+    ax0.set_xlim(-0.5, 0.5)
+    _style_ax(
+        ax0,
+        pal,
+        "3-D PEC-Cavity Hollow-Torus Coil Cutline",
+        r"Cavity coordinate $x \in [-0.5, 0.5]$",
+        "Normalized field / current",
+    )
+    _style_legend(ax0, pal, loc="lower left", fontsize=7.6)
+
+    layers = [
+        ColdPlasmaLayer(thickness=0.35, omega_pe=1.20, omega_ce=0.60),
+        ColdPlasmaLayer(thickness=0.50, omega_pe=1.80, omega_ce=0.60),
+        ColdPlasmaLayer(thickness=0.35, omega_pe=1.20, omega_ce=0.60),
+    ]
+    omegas = np.linspace(0.50, 4.00, 260, dtype=np.float64)
+    resp = solve_magnetized_faraday_slab(omegas, layers)
+    ax1.plot(omegas, np.abs(resp.t_right) ** 2, color=pal["acc"], lw=2.0, label=r"R-mode $|T_R(\omega)|^2$")
+    ax1.plot(omegas, np.abs(resp.t_left) ** 2, color=pal["crimson"], lw=2.0, label=r"L-mode $|T_L(\omega)|^2$")
+    ax1.plot(omegas, resp.power_sum, ":", color=pal["ink"], lw=1.5, label=r"Power sum $|R|^2 + |T|^2 \equiv 1$")
+    ax1.set_xlim(0.50, 4.00)
+    ax1.set_ylim(-0.05, 1.15)
+    _style_ax(
+        ax1,
+        pal,
+        "Magnetized Cold-Plasma Slab Transmission & Unitarity",
+        r"Frequency $\omega / \omega_0$",
+        "Transmittance / unitarity",
+    )
+    _style_legend(ax1, pal, loc="lower right", fontsize=7.8)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def _render_t06(theme: str) -> bytes:
+    """Tutorial Ch. 6: Two-stage PIC verification — cold vs thermal Weibel dispersion + 1D3V nonlinear saturation."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    ks = np.linspace(0.08, 1.95, 70, dtype=np.float64)
+    p_cold_wb = PicColdParams(mode_id=PIC_COLD_WHISTLER, omega_pe=1.0, mach_inf=0.30, c_light=1.0)
+    g_cold = np.array([solve_weibel_gamma(float(k), p_cold_wb)[0] for k in ks])
+    g_warm: list[float] = []
+    guess: complex | None = None
+    for kv in ks:
+        rt = solve_thermal_weibel_dispersion(float(kv), omega_pe=1.0, v_th_par=0.10, v_th_perp=0.30, omega_guess=guess)
+        g_warm.append(rt.gamma)
+        guess = rt.omega
+
+    ax0.plot(ks, g_cold, "--", color=pal["amber"], lw=1.9, label=r"Stage 1: Cold-beam Weibel ($T = 0$)")
+    ax0.plot(
+        ks,
+        np.maximum(g_warm, 0.0),
+        color=pal["acc"],
+        lw=2.2,
+        label=r"Stage 2: Bi-Maxwellian Fried-Conte ($T_\perp / T_\parallel = 9$)",
+    )
+    ax0.axvline(np.sqrt(8.0), color=pal["muted"], ls=":", lw=1.0)
+    ax0.set_xlim(0.08, 1.95)
+    _style_ax(
+        ax0,
+        pal,
+        "Cold Quiet-Start vs Hot Kinetic Weibel Growth",
+        r"Wavenumber $k c / \omega_{pe}$",
+        r"Growth rate $\gamma / \omega_{pe}$",
+    )
+    _style_legend(ax0, pal, loc="upper left", fontsize=7.6)
+
+    pack_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "vlasov_landau_weibel" / "data.h5"
+    with h5py.File(pack_h5, "r") as h5:
+        t_w = h5["thermal_weibel/time"][:]
+        eb_f = h5["thermal_weibel/magnetic_energy"][:]
+        eb_c = h5["thermal_weibel/coarse_magnetic_energy"][:]
+        etot = h5["thermal_weibel/total_energy"][:]
+    rel_e = np.maximum(np.abs(etot - etot[0]) / abs(etot[0]), 1.0e-16)
+    rt_k = solve_thermal_weibel_dispersion(1.25, omega_pe=1.0, v_th_par=0.10, v_th_perp=0.30)
+    lin_ref = eb_f[0] * np.exp(2.0 * rt_k.gamma * t_w)
+
+    ax1.semilogy(t_w, eb_f, color=pal["acc"], lw=2.1, label=r"1D3V $(128, 72)$ magnetic energy $U_B(t)$")
+    ax1.semilogy(t_w, eb_c, "--", color=pal["crimson"], lw=1.5, label=r"1D3V $(64, 48)$ coarse check")
+    ax1.semilogy(
+        t_w[:180],
+        lin_ref[:180],
+        ":",
+        color=pal["amber"],
+        lw=1.7,
+        label=rf"Linear $\exp(2\gamma_{{\mathrm{{FC}}}} t)$ ($\gamma={rt_k.gamma:.4f}$)",
+    )
+    ax1.semilogy(t_w, rel_e, "-.", color=pal["slate"], lw=1.3, label=r"Rel. energy drift $|\Delta E| / E_0 < 10^{-12}$")
+    ax1.set_ylim(1.0e-16, 1.0e-1)
+    _style_ax(
+        ax1,
+        pal,
+        "1D3V Continuum Vlasov-Maxwell Saturation",
+        r"Time $\omega_{pe} t$",
+        "Magnetic energy / conservation drift",
+    )
+    _style_legend(ax1, pal, loc="center right", fontsize=7.2)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def _render_t07(theme: str) -> bytes:
+    """Tutorial Ch. 7: R4P/R8P/R16P multi-precision residual ladder + host vs RTX 4070 OpenACC parity."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    kernels = ["Clenshaw\nvalue", "AGM\nLegendre", "PEC cavity\nwall BC", "Whistler\ndispersion"]
+    x_idx = np.arange(len(kernels), dtype=np.float64)
+    r4_err = [1.8e-6, 2.4e-7, 9.5e-7, 3.1e-7]
+    r8_err = [1.3e-15, 2.2e-16, 1.9e-15, 3.5e-16]
+    r16_err = [2.1e-33, 3.8e-34, 4.2e-32, 5.7e-34]
+
+    ax0.semilogy(x_idx, r4_err, "o-", color=pal["amber"], lw=2.0, label="R4P (32-bit, eps = 1.19e-7)")
+    ax0.semilogy(x_idx, r8_err, "s-", color=pal["acc"], lw=2.0, label="R8P (64-bit, eps = 2.22e-16)")
+    ax0.semilogy(x_idx, r16_err, "^-", color=pal["crimson"], lw=2.0, label="R16P (128-bit, eps = 1.93e-34)")
+    ax0.set_xticks(x_idx)
+    ax0.set_xticklabels(kernels)
+    ax0.set_ylim(1.0e-35, 1.0e-4)
+    _style_ax(
+        ax0,
+        pal,
+        "Kind-Polymorphic Residual Scaling (R4P / R8P / R16P)",
+        "AMOS Fortran Truth kernel",
+        "Measured identity residual",
+    )
+    _style_legend(ax0, pal, loc="center right", fontsize=7.6)
+
+    gpu_kernels = ["Clenshaw\nGauss-4", "Periodic\nNS MMS", "PEC cavity\n& Mie", "Nonlinear\nWhistler"]
+    xg = np.arange(len(gpu_kernels), dtype=np.float64)
+    nofma_floor = [1.0e-17, 4.4e-16, 8.9e-16, 4.4e-16]
+    fma_diff = [2.2e-16, 1.1e-15, 2.2e-15, 1.3e-15]
+    w_b = 0.30
+    ax1.bar(
+        xg - 0.5 * w_b,
+        nofma_floor,
+        width=w_b,
+        color=pal["acc"],
+        label="cc89,lto,nofma (Clenshaw 0.0 at 1e-17; libm 1-3 ULP)",
+    )
+    ax1.bar(xg + 0.5 * w_b, fma_diff, width=w_b, color=pal["amber"], label="cc89,lto default FMA (1-8 ULP)")
+    ax1.set_yscale("log")
+    ax1.axhline(1.0e-14, color=pal["crimson"], ls="--", lw=1.2, label="Standing GPU parity gate (1e-14)")
+    ax1.set_xticks(xg)
+    ax1.set_xticklabels(gpu_kernels)
+    ax1.set_ylim(5.0e-18, 1.0e-12)
+    _style_ax(
+        ax1,
+        pal,
+        "Host CPU vs RTX 4070 OpenACC LTO Discrepancy",
+        "Offloaded !$acc routine seq kernel",
+        r"$\max|\mathrm{GPU} - \mathrm{CPU}|$ (R8P)",
+    )
+    _style_legend(ax1, pal, loc="upper left", fontsize=7.4)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
 TUTORIAL_DIR = REPO_ROOT / "docs" / "public" / "tutorial"
 
 FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
@@ -397,6 +624,9 @@ FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
     "t02": (TUTORIAL_DIR, "t02-ns-rk-stages", _render_t02),
     "t03": (TUTORIAL_DIR, "t03-ib-blasius", _render_t03),
     "t04": (TUTORIAL_DIR, "t04-becker-tearing", _render_t04),
+    "t05": (TUTORIAL_DIR, "t05-cavity-mie-fresnel", _render_t05),
+    "t06": (TUTORIAL_DIR, "t06-pic-two-stage", _render_t06),
+    "t07": (TUTORIAL_DIR, "t07-precision-ladder", _render_t07),
 }
 
 

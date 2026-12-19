@@ -1,0 +1,17 @@
+=== gfortran 16.2.0 (-D_R_P_IS_R4P, single precision) ===
+working real R_P size             :  32 bits
+AGM Legendre residual < 20*eps    : T
+algebraic Clenshaw parity == 0.0  : T
+MMS/EM/PIC host-device < 20*eps   : T
+
+=== nvfortran 26.9 RTX 4070 (-acc -gpu=cc89,lto,nofma -fast -Mnofma) ===
+working real R_P size             :  64 bits
+AGM Legendre residual < 20*eps    : T
+algebraic Clenshaw parity == 0.0  : T
+MMS/EM/PIC host-device < 20*eps   : T
+
+=== gfortran 16.2.0 (-DPENF_R16P -D_R_P_IS_R16P, quad precision) ===
+working real R_P size             : 128 bits
+AGM Legendre residual < 20*eps    : T
+algebraic Clenshaw parity == 0.0  : T
+MMS/EM/PIC host-device < 20*eps   : T

@@ -1,0 +1,5 @@
+$ t07_gpu_precision
+working real R_P size             :  64 bits
+AGM Legendre residual < 20*eps    : T
+algebraic Clenshaw parity == 0.0  : T
+MMS/EM/PIC host-device < 20*eps   : T

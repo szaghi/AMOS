@@ -1,0 +1,6 @@
+$ python t06_vlasov_landau_weibel.py
+Canosa k*lam_D=0.5 (omega_r, gamma) : (1.415662, -0.153359)
+anisotropic Whistler & Weibel gamma : (0.074274, 0.150847)
+1D3V Landau |gamma - gamma_FC| <5e-5: True (omega_r=1.5456)
+1D3V charge<1e-15 & energy<1e-11    : True
+vault Weibel peak magnetic energy   : 0.01636

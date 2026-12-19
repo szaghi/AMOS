@@ -1,0 +1,6 @@
+$ t06_pic_quiet_whistler
+Whistler omega / omega_ce             : 0.07759   cubic residual < 2e-15 : T
+nonlinear Bw=0.85*B0 Maxwell < 1e-14  : T
+Lagrangian sinc orbit == v_Eul < 1e-14: T
+two-stream gamma : 0.36488   Weibel gamma : 0.25513
+quiet-start drift cancel & eig < 1e-14: T
