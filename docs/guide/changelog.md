@@ -4,7 +4,18 @@ title: Changelog
 
 # Changelog
 
-All notable changes to **AMOS** are documented in this file and tracked against [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1).
+All notable changes to **AMOS** are documented in this file and tracked against [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1) and [`szaghi/AMOS#2`](https://github.com/szaghi/AMOS/issues/2).
+
+## [Unreleased]
+
+### Added
+
+- **10-Chapter Progressive Tutorial & 9-Recipe Cookbook (`docs/tutorial/`, `docs/cookbook/`, `szaghi/AMOS#2`):**
+  - Complete hands-on Tutorial covering Clenshaw & Gauss-4 cell averages, 3-D periodic Navier-Stokes MMS & `SSP-RK(3,3)` stage injection, curved sharp-IB level-set wakes & `SO(3)`-tilted supersonic boundary layers, visco-resistive MHD / Becker shocks / tearing modes, `PRISM` elliptic/PEC-cavity coils, 3-D PEC Mie scattering, dispersive Fresnel plasma slabs, two-stage cold-to-kinetic Vlasov-Maxwell PIC verification, OpenACC GPU LTO + `R4P`/`R8P`/`R16P` precision portability, `AdamRun` topological AMR zones, orthogonal companions & `< 500 KB` vault packs, and `Comparator`-sealed `T2` gates.
+  - Nine task-oriented Cookbook recipes covering tier/oracle selection, `FD` vs `FV` RK stage-time forcing, `SO(3)` tilted reference triads, race-free GPU device loops & positive-norm reductions, AMR seam vs IB order-collapse diagnosis, all six `GateSealError`/`VaultAuditError` refusal modes, adding SymPy/Clenshaw `.F90` kernels, ingesting `< 500 KB` vault packs, and writing custom rank-invariant AMR observables.
+- **Zero-Drift Executable Example, Figure, Cast & HTML Link Pipelines (`scripts/docs_examples.sh`, `python/scripts/`):**
+  - `11` compiled Fortran example programs (`docs/examples/`, gated in CI via `.github/workflows/docs-examples.yml`), RTX 4070 `nvfortran 26.9` OpenACC LTO device captures, and `11` executed Python/CLI example scripts (`docs/examples_py/`, `21` output captures gated in `pytest`).
+  - `12` theme-aware light/dark figure pairs and `2` looping WebM (VP9) / MP4 (H.264) / PNG animations (`python/scripts/make_tutorial_figures.py`), `/api/` formal sidebar split, conceptual index maps, and compiled-HTML link/anchor/media/dark-twin auditor (`python/scripts/check_docs_links.py`).
 
 ## [v0.4.0] - 2026-12-18
 
