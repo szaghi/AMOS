@@ -92,6 +92,9 @@ export default withMermaid({
             { text: '5. PRISM Coils, Mie & Fresnel',     link: '/tutorial/05-prism-em-coils-fresnel' },
             { text: '6. Two-Stage Vlasov-Maxwell PIC',   link: '/tutorial/06-pic-quiet-and-vlasov' },
             { text: '7. GPU OpenACC & R4P/R8P/R16P',     link: '/tutorial/07-gpu-openacc-precision' },
+            { text: '8. AdamRun & AMR Zones',            link: '/tutorial/08-adamrun-zones-observables' },
+            { text: '9. Companions & Vault Packs',       link: '/tutorial/09-orthogonal-companions-vault' },
+            { text: '10. Comparator Gates & T2 Seals',   link: '/tutorial/10-comparator-gates-certificates' },
           ],
         },
         {

@@ -1,0 +1,5 @@
+$ python t10_comparator_gates.py
+amos verify: PASS [V1 -> T2] gate=flume.mms_ns_periodic_v1 (3/3 passed, 0 skipped)
+amos verify: PASS [V1 -> T1 (UNSEALED_LOCAL_SPEC)] gate=flume.mms_ns_periodic_v1 (3/3 passed, 0 skipped)
+sealed JSON certificate   : rc=0, tier=T2, passed=3/3, skipped=0
+unsealed --local-spec tier: rc=0, tier=T1 (UNSEALED_LOCAL_SPEC), sealed=False

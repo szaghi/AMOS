@@ -1,0 +1,5 @@
+$ python t09_companions_vault.py
+spectral div-free max|k.B_hat| < 1e-15 : True
+total & mech energy balance < 1e-10    : True
+certified (16^3 vs 24^3) u_ref < 1e-4  : True (max budget diff=1.38e-06)
+vault audit (<500 KB, 6 physics checks): True (18.0 KB)

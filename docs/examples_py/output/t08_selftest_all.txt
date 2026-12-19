@@ -1,0 +1,6 @@
+$ amos self-test --all
+amos self-test [norms]: ok (bulk=4.9945, seam=2.0000, ib=2.0000, rank_diff=0.00e+00)
+amos self-test [ib_wake]: ok (p_cdp=2.6688, p_cdv=2.5246, p_nu=2.5390, rank_diff=0.00e+00)
+amos self-test [turbulence_mhd]: ok (uni_min=3.9630, amr_min=3.5079, rank_diff=0.00e+00)
+amos self-test [em_spectral]: ok (max_R=3.64e-15, max_T=7.76e-14, p_amr=2.5696, rank_diff=0.00e+00)
+amos self-test [pic_kinetics]: ok (whistler=3.51e-19, weibel=5.55e-17, p_mode=2.0020, rank_diff=0.00e+00)

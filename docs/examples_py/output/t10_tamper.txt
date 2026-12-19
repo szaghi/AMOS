@@ -1,0 +1,3 @@
+$ amos --amos-repo dirty verify --spec flume/mms_ns_periodic_v1 --runs r6 r8 r12 --require-sealed
+amos verify: SEAL_ERROR: Comparator seal violation: AMOS working tree is dirty (?? rogue_conftest.py); --require-sealed demands an unmodified git repository
+[exit status 2]

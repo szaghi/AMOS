@@ -41,4 +41,4 @@ Hoist per-cell AMOS outputs into fixed-size `private` locals inside `!$acc paral
 
 </details>
 
-Next: [All Tutorial chapters](/tutorial/).
+Next: [8. Reading ADAM Runs, Topological Zones & Observable Self-Tests](/tutorial/08-adamrun-zones-observables).

@@ -1,0 +1,4 @@
+$ python t08_adamrun_zones.py
+disjoint fluid partition (4 zones == all_fluid) : True (260672 cells)
+zone p_obs (bulk, amr_2to1, ib_skin, all_fluid) : (4.99, 2.00, 2.00, 2.51)
+1-rank vs 4-rank MPI partition max |dL2| == 0.0 : True

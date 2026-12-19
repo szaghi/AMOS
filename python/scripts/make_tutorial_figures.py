@@ -5,7 +5,10 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
+import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,6 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import ListedColormap
 from numpy.polynomial.legendre import leggauss
 from PIL import Image
 
@@ -23,11 +27,18 @@ PY_SRC = REPO_ROOT / "python" / "src"
 if str(PY_SRC) not in sys.path:
     sys.path.insert(0, str(PY_SRC))
 
+from amos_vv.adam_io import (  # noqa: E402
+    AdamRun,
+    build_synthetic_2level_octree_64,
+    classify_snapshot_zones,
+    write_synthetic_adam_run,
+)
 from amos_vv.exact.becker_mhd import BECKER_MHD_CATALOG, solve_becker_mhd_shock  # noqa: E402
 from amos_vv.exact.cold_plasma_beams import (  # noqa: E402
     PIC_COLD_WHISTLER,
     PicColdParams,
     solve_weibel_gamma,
+    solve_whistler_omega,
 )
 from amos_vv.exact.compressible_bl import (  # noqa: E402
     BL_PRESET_CATALOG,
@@ -45,6 +56,9 @@ from amos_vv.exact.fresnel_plasma import (  # noqa: E402
 )
 from amos_vv.exact.kinetic_dispersion import solve_thermal_weibel_dispersion  # noqa: E402
 from amos_vv.exact.tearing_chebyshev import TEARING_CATALOG, solve_tearing_preset  # noqa: E402
+from amos_vv.observables import compute_zone_norms  # noqa: E402
+from amos_vv.observables.norms import _analytic_field, _planted_field_generator, _sphere_phi  # noqa: E402
+from amos_vv.vault_audit import audit_all_packs  # noqa: E402
 
 PALETTES: dict[str, dict[str, str]] = {
     "light": {
@@ -617,6 +631,439 @@ def _render_t07(theme: str) -> bytes:
     return _save_deterministic_png(fig)
 
 
+def _render_t08(theme: str) -> bytes:
+    """Tutorial Ch. 8: 2-level AMR topological zone partition + zone-resolved L2 observed orders."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    # Midplane z = 0 geometric preview of the 4 disjoint topological zones + sphere solid
+    ng_vis = 240
+    xv = np.linspace(-1.5, 1.5, ng_vis, dtype=np.float64)
+    yv = np.linspace(-1.5, 1.5, ng_vis, dtype=np.float64)
+    xx, yy = np.meshgrid(xv, yv, indexing="xy")
+    r_sph = 0.22
+    h_vis = 0.055
+    phi = (xx * xx + yy * yy) / (r_sph * r_sph) - 1.0
+    zmap = np.ones_like(xx, dtype=np.int32)  # 1 = bulk
+    in_bc = (np.abs(xx) >= 1.5 - 2.0 * h_vis) | (np.abs(yy) >= 1.5 - 2.0 * h_vis)
+    on_seam = ((np.abs(np.abs(xx) - 0.5) <= 2.0 * h_vis) & (np.abs(yy) <= 0.5 + 2.0 * h_vis)) | (
+        (np.abs(np.abs(yy) - 0.5) <= 2.0 * h_vis) & (np.abs(xx) <= 0.5 + 2.0 * h_vis)
+    )
+    in_ib = (phi >= 0.0) & (np.sqrt(xx * xx + yy * yy) <= r_sph + 2.0 * 0.5 * h_vis)
+    zmap[on_seam] = 2
+    zmap[in_bc] = 3
+    zmap[in_ib] = 4
+    zmap[phi < 0.0] = 0
+
+    cmap = ListedColormap([pal["solid"], pal["panel"], pal["amber"], pal["slate"], pal["crimson"]])
+    ax0.imshow(zmap, extent=[-1.5, 1.5, -1.5, 1.5], origin="lower", cmap=cmap, vmin=-0.5, vmax=4.5)
+    th = np.linspace(0.0, 2.0 * np.pi, 180)
+    ax0.plot(r_sph * np.cos(th), r_sph * np.sin(th), color=pal["ink"], lw=1.3)
+    ax0.plot([-0.5, 0.5, 0.5, -0.5, -0.5], [-0.5, -0.5, 0.5, 0.5, -0.5], "--", color=pal["acc"], lw=1.2)
+    for col, lbl in (
+        (pal["acc"], "bulk (interior O(h^5))"),
+        (pal["amber"], "amr_2to1_skin (2:1 seam)"),
+        (pal["crimson"], "ib_skin (curved wall)"),
+        (pal["slate"], "bc_skin (outer domain)"),
+    ):
+        ax0.plot([], [], "s", color=col, markersize=7, label=lbl)
+    _style_ax(ax0, pal, "Disjoint 3-D Topological Zones (z = 0 Slice)", "x", "y")
+    _style_legend(ax0, pal, loc="upper right", fontsize=7.1)
+
+    blocks = build_synthetic_2level_octree_64()
+    planter = _planted_field_generator(skin_cells=2, radius=0.22)
+    ns_grid = [8, 12, 16]
+    hs = np.array([1.0 / n for n in ns_grid], dtype=np.float64)
+    errs: dict[str, list[float]] = {k: [] for k in ("bulk", "amr_2to1_skin", "ib_skin", "all_fluid")}
+    with tempfile.TemporaryDirectory() as tmp:
+        for nc in ns_grid:
+            rdir = Path(tmp) / f"n{nc}"
+            write_synthetic_adam_run(rdir, blocks, cells_per_axis=nc, field_fn=planter, n_ranks=1)
+            snap = AdamRun(rdir).load_step()
+            masks = classify_snapshot_zones(snap, skin_cells=2, levelset_fn=_sphere_phi)
+            res = compute_zone_norms(snap, masks, "u", _analytic_field)
+            for k in errs:
+                errs[k].append(res[k].l2)
+
+    ax1.loglog(hs, errs["bulk"], "o-", color=pal["acc"], lw=2.1, label="bulk (p_obs = 5.00)")
+    ax1.loglog(hs, errs["amr_2to1_skin"], "s-", color=pal["amber"], lw=1.9, label="amr_2to1_skin (p_obs = 2.00)")
+    ax1.loglog(hs, errs["ib_skin"], "^-", color=pal["crimson"], lw=1.9, label="ib_skin (p_obs = 2.00)")
+    ax1.loglog(hs, errs["all_fluid"], "d--", color=pal["slate"], lw=1.7, label="all_fluid (contaminated ~ 2.13)")
+    ax1.invert_xaxis()
+    _style_ax(ax1, pal, "Zone-Split vs Global L2 Convergence", "Block spacing h = 1 / N", "Volume-weighted L2 error")
+    _style_legend(ax1, pal, loc="lower left", fontsize=7.4)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def _render_t09(theme: str) -> bytes:
+    """Tutorial Ch. 9: 3-D spectral MHD Orszag-Tang dissipation budgets + audited vault pack footprint."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    ot_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "mhd_ot3d_resolved" / "data.h5"
+    with h5py.File(ot_h5, "r") as h5:
+        t_ot = h5["time"][:]
+        ek_f = h5["e_kin"][:]
+        em_f = h5["e_mag"][:]
+        es_f = h5["eps_s"][:]
+        ee_f = h5["eps_eta"][:]
+        ek_c = h5["coarse_grid/e_kin"][:]
+        em_c = h5["coarse_grid/e_mag"][:]
+
+    ax0.plot(t_ot, ek_f, color=pal["acc"], lw=2.1, label=r"Fine $E_{\mathrm{kin}}(t)$")
+    ax0.plot(t_ot, em_f, color=pal["crimson"], lw=2.1, label=r"Fine $E_{\mathrm{mag}}(t)$")
+    ax0.plot(t_ot, ek_c, "--", color=pal["ink"], lw=1.1, alpha=0.65, label="Coarse grid overlay")
+    ax0.plot(t_ot, em_c, "--", color=pal["ink"], lw=1.1, alpha=0.65)
+    ax0.plot(t_ot, 3.0 * (es_f + ee_f), ":", color=pal["amber"], lw=1.8, label=r"$3(\varepsilon_s + \varepsilon_\eta)$")
+    _style_ax(ax0, pal, "3-D Spectral MHD Companion Budgets (Orszag-Tang)", "Time t", "Energy / scaled dissipation")
+    _style_legend(ax0, pal, loc="upper right", fontsize=7.4)
+
+    reports = sorted(audit_all_packs(REPO_ROOT / "python" / "vault"), key=lambda r: r.pack_id)
+    labels = [r.pack_id.replace("_resolved", "").replace("_mms_seed", "") for r in reports]
+    sizes_kb = [r.size_bytes / 1024.0 for r in reports]
+    y_pos = np.arange(len(reports), dtype=np.float64)
+    cols = [pal["amber"] if r.category == "external" else pal["acc"] for r in reports]
+
+    ax1.barh(y_pos, sizes_kb, color=cols, height=0.58)
+    ax1.axvline(500.0, color=pal["crimson"], ls="--", lw=1.4, label="Hard vault ceiling (500 KB)")
+    ax1.set_yticks(y_pos)
+    ax1.set_yticklabels(labels)
+    ax1.set_xlim(0.0, 540.0)
+    _style_ax(ax1, pal, "Audited Vault Pack Footprint (< 500 KB Gate)", "HDF5 + manifest size (KB)", "Committed pack")
+    _style_legend(ax1, pal, loc="lower right", fontsize=7.6)
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+def _render_t10(theme: str) -> bytes:
+    """Tutorial Ch. 10: V3 quadrature tolerance budget + Comparator T2 seal vs tamper rejection."""
+    pal = PALETTES[theme]
+    fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(10.4, 4.1), facecolor=pal["bg"])
+
+    gates = ["V1 MMS\n(exact)", "V2 Companion\n(spectral)", "V3 Nagata\n(DNS)", "V3 Chapelier\n(TGV)"]
+    xg = np.arange(len(gates), dtype=np.float64)
+    u_num = np.array([1.0e-5, 2.0e-4, 8.0e-3, 1.5e-3], dtype=np.float64)
+    u_ref = np.array([1.0e-15, 3.8e-6, 1.5e-2, 3.0e-4], dtype=np.float64)
+    d_mod = np.array([1.0e-16, 1.0e-16, 1.2e-2, 2.5e-3], dtype=np.float64)
+    tau_tot = np.sqrt(u_num**2 + u_ref**2 + d_mod**2)
+
+    w_b = 0.20
+    ax0.bar(xg - w_b, u_num, width=w_b, color=pal["acc"], label=r"Grid/sampling $u_{\mathrm{num}}$")
+    ax0.bar(
+        xg, np.maximum(u_ref, 1.0e-15), width=w_b, color=pal["amber"], label=r"Vault uncertainty $u_{\mathrm{ref}}$"
+    )
+    ax0.bar(
+        xg + w_b,
+        np.maximum(d_mod, 1.0e-15),
+        width=w_b,
+        color=pal["slate"],
+        label=r"Declared model $\delta_{\mathrm{model}}$",
+    )
+    ax0.plot(xg, tau_tot, "o--", color=pal["crimson"], lw=1.8, label=r"Total $\tau_{\mathrm{gate}}$")
+    ax0.set_yscale("log")
+    ax0.set_xticks(xg)
+    ax0.set_xticklabels(gates)
+    ax0.set_ylim(5.0e-16, 1.0e-1)
+    _style_ax(
+        ax0, pal, "Quadrature Gate Tolerance Decomposition", "Gate tier & benchmark", "Relative tolerance component"
+    )
+    _style_legend(ax0, pal, loc="lower right", fontsize=7.1)
+
+    scenarios = [
+        "Sealed python/gates/\n+ clean git tree",
+        "Exploratory\n--local-spec",
+        "Dirty git tree +\n--require-sealed",
+        "Skipped assertion\n(skip = true)",
+        "Count mismatch\nexpected != len",
+    ]
+    ys = np.arange(len(scenarios), dtype=np.float64)
+    codes = [0.15, 0.55, 2.0, 2.0, 2.0]
+    bcols = [pal["acc"], pal["amber"], pal["crimson"], pal["crimson"], pal["crimson"]]
+    ax1.barh(ys, codes, color=bcols, height=0.56)
+    ax1.set_yticks(ys)
+    ax1.set_yticklabels(scenarios)
+    ax1.set_xticks([0.15, 0.55, 2.0])
+    ax1.set_xticklabels(["PASS T2\n(exit 0)", "PASS T1\n(exit 0)", "SEAL_ERROR\n(exit 2)"])
+    ax1.set_xlim(0.0, 2.35)
+    ax1.invert_yaxis()
+    _style_ax(ax1, pal, "Comparator Seal Verdict & Exit Codes", "CLI outcome", "Execution scenario")
+
+    fig.tight_layout()
+    return _save_deterministic_png(fig)
+
+
+CASTS_DIR = REPO_ROOT / "docs" / "public" / "tutorial" / "casts"
+CAST_WIDTH = 800
+CAST_HEIGHT = 400
+CAST_FPS = 18
+CAST_FRAMES = 72
+MAX_CAST_BYTES = 1_500_000
+
+
+def _fig_to_rgb_bytes(fig: plt.Figure) -> tuple[bytes, Image.Image]:
+    """Rasterize a Matplotlib figure at exact `(CAST_WIDTH, CAST_HEIGHT)` RGB pixels."""
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=100, facecolor=fig.get_facecolor())
+    plt.close(fig)
+    buf.seek(0)
+    with Image.open(buf) as im:
+        rgb_img = im.convert("RGB").resize((CAST_WIDTH, CAST_HEIGHT), Image.Resampling.LANCZOS)
+        return rgb_img.tobytes(), rgb_img.copy()
+
+
+def _frames_t03_curved_ib(theme: str) -> list[tuple[bytes, Image.Image]]:
+    """Render 72 seamless-loop frames of the curved sharp-IB sphere + supersonic boundary-layer cast."""
+    pal = PALETTES[theme]
+    ng = 150
+    xv = np.linspace(-0.85, 0.85, ng, dtype=np.float64)
+    yv = np.linspace(-0.85, 0.85, ng, dtype=np.float64)
+    xx, yy = np.meshgrid(xv, yv, indexing="xy")
+    r_sph = 0.26
+    r2 = (xx * xx + yy * yy) / (r_sph * r_sph)
+    phi = r2 - 1.0
+    env = 1.0 / (1.0 + 0.55 * r2)
+    th_c = np.linspace(0.0, 2.0 * np.pi, 180, dtype=np.float64)
+
+    zeta = np.linspace(0.0, 10.0, 220, dtype=np.float64)
+    sol_m2 = next(solve_compressible_bl_bvp(p) for p in BL_PRESET_CATALOG if p.mode_id == 5)
+    u_m2 = eval_piecewise_clenshaw_python(zeta, sol_m2.knots, sol_m2.coeff_u)
+    g_m2 = eval_piecewise_clenshaw_python(zeta, sol_m2.knots, sol_m2.coeff_g)
+
+    cmap_name = "viridis" if theme == "dark" else "YlGnBu_r"
+    frames: list[tuple[bytes, Image.Image]] = []
+    for k_f in range(CAST_FRAMES):
+        phase = 2.0 * np.pi * float(k_f) / float(CAST_FRAMES)
+        fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(8.0, 4.0), dpi=100, facecolor=pal["bg"])
+
+        wave = np.sin(3.2 * xx - phase) * np.cos(2.6 * yy + 0.5 * phase)
+        t_pert = np.where(phi >= 0.0, phi * (env * env) * (0.55 + 0.45 * wave), np.nan)
+        ax0.set_facecolor(pal["solid"])
+        ax0.imshow(t_pert, extent=[-0.85, 0.85, -0.85, 0.85], origin="lower", cmap=cmap_name, vmin=-0.35, vmax=0.75)
+        ax0.plot(r_sph * np.cos(th_c), r_sph * np.sin(th_c), color=pal["crimson"], lw=2.0)
+        for edge in (-0.425, 0.425):
+            ax0.axhline(edge, color=pal["grid"], ls=":", lw=0.7, alpha=0.6)
+            ax0.axvline(edge, color=pal["grid"], ls=":", lw=0.7, alpha=0.6)
+        _style_ax(ax0, pal, "Curved Sharp-IB Sphere MMS (z = 0)", "x", "y")
+
+        zeta_probe = 5.0 + 3.8 * np.sin(phase)
+        u_pr = float(eval_piecewise_clenshaw_python(np.array([zeta_probe]), sol_m2.knots, sol_m2.coeff_u)[0])
+        g_pr = float(eval_piecewise_clenshaw_python(np.array([zeta_probe]), sol_m2.knots, sol_m2.coeff_g)[0])
+        ax1.plot(u_m2, zeta, color=pal["acc"], lw=2.2, label=r"$u_s / U_\infty$ ($M_\infty = 2.0$)")
+        ax1.plot(g_m2, zeta, "--", color=pal["crimson"], lw=2.0, label=r"$T / T_\infty$ (adiabatic)")
+        ax1.axhline(zeta_probe, color=pal["amber"], ls=":", lw=1.3)
+        ax1.plot([u_pr, g_pr], [zeta_probe, zeta_probe], "o", color=pal["amber"], markersize=6)
+        ax1.set_xlim(0.0, 2.05)
+        ax1.set_ylim(0.0, 10.0)
+        _style_ax(
+            ax1, pal, "Supersonic Clenshaw Boundary Layer", r"$u_s / U_\infty,\; T / T_\infty$", r"Similarity $\zeta$"
+        )
+        _style_legend(ax1, pal, loc="lower right", fontsize=7.4)
+
+        fig.tight_layout()
+        frames.append(_fig_to_rgb_bytes(fig))
+    return frames
+
+
+def _frames_t06_whistler_vlasov(theme: str) -> list[tuple[bytes, Image.Image]]:
+    """Render 72 seamless-loop frames of the nonlinear cold Whistler helix + 1D3V Weibel saturation cast."""
+    pal = PALETTES[theme]
+    p_wh = PicColdParams(mode_id=PIC_COLD_WHISTLER, omega_pe=1.6, omega_ce=2.4, amp=0.85, c_light=1.0)
+    k_w = 1.0
+    omega_w, _ = solve_whistler_omega(k_w, p_wh)
+    zeta = np.linspace(0.0, 2.0 * np.pi, 220, dtype=np.float64)
+
+    pack_h5 = REPO_ROOT / "python" / "vault" / "orthogonal" / "vlasov_landau_weibel" / "data.h5"
+    with h5py.File(pack_h5, "r") as h5:
+        t_w = h5["thermal_weibel/time"][:]
+        eb_f = h5["thermal_weibel/magnetic_energy"][:]
+        aniso = h5["thermal_weibel/anisotropy_ratio"][:]
+
+    frames: list[tuple[bytes, Image.Image]] = []
+    for k_f in range(CAST_FRAMES):
+        frac = float(k_f) / float(CAST_FRAMES)
+        phase = 2.0 * np.pi * frac
+        fig, (ax0, ax1) = plt.subplots(1, 2, figsize=(8.0, 4.0), dpi=100, facecolor=pal["bg"])
+
+        bx = p_wh.amp * np.cos(k_w * zeta - phase)
+        by = -p_wh.amp * np.sin(k_w * zeta - phase)
+        z_part = np.pi
+        ax0.plot(zeta, bx, color=pal["acc"], lw=2.1, label=r"$B_x(\zeta, t) / B_0$")
+        ax0.plot(zeta, by, "--", color=pal["crimson"], lw=2.0, label=r"$B_y(\zeta, t) / B_0$")
+        ax0.plot(
+            [z_part, z_part],
+            [p_wh.amp * np.cos(k_w * z_part - phase), -p_wh.amp * np.sin(k_w * z_part - phase)],
+            "o-",
+            color=pal["amber"],
+            markersize=6,
+            lw=1.4,
+            label=rf"Lagrangian orbit ($\omega/\Omega_{{ce}}={omega_w / p_wh.omega_ce:.3f}$)",
+        )
+        ax0.set_xlim(0.0, 2.0 * np.pi)
+        ax0.set_ylim(-1.12, 1.12)
+        _style_ax(
+            ax0, pal, "Stage 1: Nonlinear Cold Whistler (Bw = 0.85 B0)", r"Wave coordinate $k\zeta$", r"$B_\perp / B_0$"
+        )
+        _style_legend(ax0, pal, loc="lower left", fontsize=7.0)
+
+        idx = min(round(frac * (len(t_w) - 1)), len(t_w) - 1)
+        ax1.semilogy(t_w, eb_f, color=pal["acc"], lw=2.1, label=r"1D3V magnetic energy $U_B(t)$")
+        ax1.semilogy(
+            t_w, aniso * 1.0e-3, "--", color=pal["slate"], lw=1.7, label=r"$10^{-3} T_\perp(t) / T_\parallel(t)$"
+        )
+        ax1.axvline(float(t_w[idx]), color=pal["amber"], ls=":", lw=1.4)
+        ax1.plot([float(t_w[idx])], [float(eb_f[idx])], "o", color=pal["crimson"], markersize=6.5)
+        ax1.set_xlim(float(t_w[0]), float(t_w[-1]))
+        ax1.set_ylim(5.0e-9, 5.0e-2)
+        _style_ax(
+            ax1, pal, "Stage 2: 1D3V Thermal Weibel Saturation", r"Time $\omega_{pe} t$", "Energy & scaled anisotropy"
+        )
+        _style_legend(ax1, pal, loc="lower right", fontsize=7.2)
+
+        fig.tight_layout()
+        frames.append(_fig_to_rgb_bytes(fig))
+    return frames
+
+
+CAST_BUILDERS: dict[str, Callable[[str], list[tuple[bytes, Image.Image]]]] = {
+    "t03-curved-ib-wake": _frames_t03_curved_ib,
+    "t06-whistler-vlasov": _frames_t06_whistler_vlasov,
+}
+
+
+def _encode_casts() -> None:
+    """Encode theme-aware looping WebM (VP9), MP4 (H.264), and poster PNGs under docs/public/tutorial/casts/."""
+    CASTS_DIR.mkdir(parents=True, exist_ok=True)
+    size_str = f"{CAST_WIDTH}x{CAST_HEIGHT}"
+    fps_str = str(CAST_FPS)
+
+    for stem, builder in sorted(CAST_BUILDERS.items()):
+        for theme in ("light", "dark"):
+            frames = builder(theme)
+            raw_stream = b"".join(rgb for rgb, _ in frames)
+            poster_img = frames[18][1]
+
+            png_path = CASTS_DIR / f"{stem}-{theme}.png"
+            png_buf = io.BytesIO()
+            poster_img.convert("RGBA").save(png_buf, format="PNG", optimize=False, compress_level=9)
+            png_path.write_bytes(png_buf.getvalue())
+
+            mp4_path = CASTS_DIR / f"{stem}-{theme}.mp4"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "rawvideo",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-s",
+                    size_str,
+                    "-r",
+                    fps_str,
+                    "-i",
+                    "pipe:0",
+                    "-an",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-crf",
+                    "23",
+                    "-preset",
+                    "slow",
+                    "-movflags",
+                    "+faststart",
+                    str(mp4_path),
+                ],
+                input=raw_stream,
+                check=True,
+            )
+
+            webm_path = CASTS_DIR / f"{stem}-{theme}.webm"
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-f",
+                    "rawvideo",
+                    "-pix_fmt",
+                    "rgb24",
+                    "-s",
+                    size_str,
+                    "-r",
+                    fps_str,
+                    "-i",
+                    "pipe:0",
+                    "-an",
+                    "-c:v",
+                    "libvpx-vp9",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-b:v",
+                    "0",
+                    "-crf",
+                    "30",
+                    "-row-mt",
+                    "1",
+                    str(webm_path),
+                ],
+                input=raw_stream,
+                check=True,
+            )
+            print(
+                f"make_tutorial_figures: encoded {stem}-{theme} "
+                f"(mp4={mp4_path.stat().st_size // 1024} KB, webm={webm_path.stat().st_size // 1024} KB)"
+            )
+
+
+def _check_casts() -> None:
+    """Verify all committed WebM/MP4 cast files and poster PNGs via ffprobe and < 1.5 MB size bounds."""
+    for stem in sorted(CAST_BUILDERS):
+        for theme in ("light", "dark"):
+            png_p = CASTS_DIR / f"{stem}-{theme}.png"
+            if not png_p.is_file() or png_p.stat().st_size < 1024:
+                raise RuntimeError(f"Missing or empty cast poster: {png_p}")
+            for ext in ("mp4", "webm"):
+                vid_p = CASTS_DIR / f"{stem}-{theme}.{ext}"
+                if not vid_p.is_file():
+                    raise RuntimeError(f"Missing cast video: {vid_p}")
+                n_bytes = vid_p.stat().st_size
+                if n_bytes < 4096 or n_bytes > MAX_CAST_BYTES:
+                    raise RuntimeError(f"Cast {vid_p.name} size {n_bytes} outside [4 KB, 1.5 MB]")
+                probe = subprocess.run(
+                    [
+                        "ffprobe",
+                        "-v",
+                        "error",
+                        "-select_streams",
+                        "v:0",
+                        "-count_frames",
+                        "-show_entries",
+                        "stream=codec_type,width,height,nb_read_frames",
+                        "-of",
+                        "json",
+                        str(vid_p),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                streams = json.loads(probe.stdout).get("streams", [])
+                if not streams or streams[0].get("codec_type") != "video":
+                    raise RuntimeError(f"ffprobe found no video stream in {vid_p}")
+                n_read = int(streams[0].get("nb_read_frames", 0))
+                if n_read != CAST_FRAMES:
+                    raise RuntimeError(f"Cast {vid_p.name} expected {CAST_FRAMES} frames, got {n_read}")
+    print(f"make_tutorial_figures: verified {len(CAST_BUILDERS) * 2} cast bundles via ffprobe (< 1.5 MB each)")
+
+
 TUTORIAL_DIR = REPO_ROOT / "docs" / "public" / "tutorial"
 
 FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
@@ -627,11 +1074,14 @@ FIGURES: dict[str, tuple[Path, str, Callable[[str], bytes]]] = {
     "t05": (TUTORIAL_DIR, "t05-cavity-mie-fresnel", _render_t05),
     "t06": (TUTORIAL_DIR, "t06-pic-two-stage", _render_t06),
     "t07": (TUTORIAL_DIR, "t07-precision-ladder", _render_t07),
+    "t08": (TUTORIAL_DIR, "t08-zone-order-split", _render_t08),
+    "t09": (TUTORIAL_DIR, "t09-vault-audit", _render_t09),
+    "t10": (TUTORIAL_DIR, "t10-comparator-seal", _render_t10),
 }
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for generating or checking Tutorial and Cookbook figures."""
+    """CLI entrypoint for generating or checking Tutorial and Cookbook figures and casts."""
     parser = argparse.ArgumentParser(description="Generate or verify AMOS Tutorial and Cookbook figures.")
     parser.add_argument(
         "--only",
@@ -641,9 +1091,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Generate/check only the listed figure keys (default: all registered keys).",
     )
     parser.add_argument(
+        "--casts",
+        action="store_true",
+        help="Also encode the theme-aware WebM/MP4/PNG landing casts via ffmpeg.",
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
-        help="Verify byte-exactness against committed PNGs without writing.",
+        help="Verify byte-exactness against committed PNGs (and ffprobe cast bundles) without writing.",
     )
     args = parser.parse_args(argv)
 
@@ -654,6 +1109,10 @@ def main(argv: list[str] | None = None) -> int:
             files = _write_or_check_pair(out_dir, stem, fn, check_only=args.check)
             verb = "verified" if args.check else "wrote"
             print(f"make_tutorial_figures: {verb} {key} ({', '.join(files)})")
+        if args.casts and not args.check:
+            _encode_casts()
+        if args.check and (args.casts or (args.only is None and CASTS_DIR.is_dir())):
+            _check_casts()
     except RuntimeError as exc:
         print(f"make_tutorial_figures: FAIL: {exc}", file=sys.stderr)
         return 1

@@ -1,0 +1,7 @@
+$ amos audit-vault --all
+amos audit-vault: ok external/chapelier_tgv (80.5 KB, 61 datasets, 7 physics checks, u_ref=3.00e-04)
+amos audit-vault: ok external/nagata_sphere (59.1 KB, 26 datasets, 6 physics checks, u_ref=1.50e-02)
+amos audit-vault: ok orthogonal/mhd_ot3d_resolved (24.1 KB, 34 datasets, 6 physics checks, u_ref=1.00e-14)
+amos audit-vault: ok orthogonal/mhd_tgv_resolved (24.1 KB, 34 datasets, 6 physics checks, u_ref=1.00e-14)
+amos audit-vault: ok orthogonal/ns_periodic_mms_seed (19.7 KB, 8 datasets, 4 physics checks, u_ref=5.00e-15)
+amos audit-vault: ok orthogonal/vlasov_landau_weibel (62.5 KB, 34 datasets, 8 physics checks, u_ref=3.81e-06)
