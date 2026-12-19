@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Building AMOS Fortran Truth with FoBiS.py or fpm (CPU, R4P, R16P, OpenACC GPU) and installing the amos_vv Python harness.
+description: Building AMOS Fortran Truth with FoBiS.py or fpm (CPU, R4P, R16P, OpenACC and OpenMP GPU) and installing the amos_vv Python harness.
 ---
 
 # Installation
@@ -23,12 +23,13 @@ fobis build --mode tests-gnu-r4 && bash scripts/run_tests.sh --exe-dir exe-r4
 fobis build --mode tests-gnu-r16 && bash scripts/run_tests.sh --exe-dir exe-r16
 ```
 
-### NVIDIA OpenACC GPU Offload (`nvfortran`)
+### NVIDIA OpenACC & OpenMP GPU Offload (`nvfortran`)
 
-Default GPU compute capability is `cc89` (Ada); override with `--varset cc80`, `--varset cc90`, or `--varset iac` (`cc80,cuda12.9` for A30 clusters), and add `nofma` when asserting strict bitwise CPU–GPU equivalence:
+Default GPU compute capability is `cc89` (Ada); override with `--varset cc80`, `--varset cc90`, or `--varset iac` (`cc80,cuda12.9` for A30 clusters), and add `nofma` when asserting strict bitwise CPU-GPU equivalence:
 
 ```bash
 fobis build --mode tests-nvf-oac-lto --varset "cc89 nofma" && bash scripts/run_tests.sh
+fobis build --mode tests-nvf-omp && OMP_TARGET_OFFLOAD=MANDATORY bash scripts/run_tests.sh
 ```
 
 ### Fortran Package Manager (`fpm`)

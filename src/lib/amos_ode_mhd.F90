@@ -7848,6 +7848,10 @@ real(R_P), parameter :: MHD_COEFF_6(32_I4P, 24_I4P, 6_I4P) = reshape( &
 !$acc declare copyin(MHD_GROWTH, MHD_KWAVE, MHD_B0_SHEET, MHD_BGUIDE, MHD_RHO_INF, MHD_T_INF)
 !$acc declare copyin(MHD_YL_SHOCK, MHD_YR_SHOCK, MHD_QL_SHOCK, MHD_QR_SHOCK, MHD_KNOTS)
 !$acc declare copyin(MHD_COEFF_1, MHD_COEFF_2, MHD_COEFF_3, MHD_COEFF_4, MHD_COEFF_5, MHD_COEFF_6)
+!$omp declare target(MHD_IS_TEAR, MHD_MU0, MHD_ETA, MHD_PRANDTL, MHD_M0_FLUX, MHD_BN_SHOCK)
+!$omp declare target(MHD_GROWTH, MHD_KWAVE, MHD_B0_SHEET, MHD_BGUIDE, MHD_RHO_INF, MHD_T_INF)
+!$omp declare target(MHD_YL_SHOCK, MHD_YR_SHOCK, MHD_QL_SHOCK, MHD_QR_SHOCK, MHD_KNOTS)
+!$omp declare target(MHD_COEFF_1, MHD_COEFF_2, MHD_COEFF_3, MHD_COEFF_4, MHD_COEFF_5, MHD_COEFF_6)
 
 contains
    pure function clamp_mode(mode_id) result(mid)

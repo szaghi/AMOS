@@ -33,7 +33,7 @@ modes = static-gnu shared-gnu
         static-nvf shared-nvf
         static-intel shared-intel
         tests-gnu tests-gnu-debug tests-gnu-coverage
-        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto
+        tests-nvf tests-nvf-debug tests-nvf-oac tests-nvf-oac-lto tests-nvf-omp
         tests-intel tests-intel-debug
         tests-lfortran
         static-gnu-r4 shared-gnu-r4 static-nvf-r4 shared-nvf-r4 static-intel-r4 shared-intel-r4
@@ -137,6 +137,12 @@ help      = Tests, nvfortran, OpenACC on the GPU of compute capability $GPU_CC w
 template  = template-tests template-nvf template-release
 cflags    = -c -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast -Minfo=accel $MNOFMA
 lflags    = -acc -gpu=$GPU_CC,lto$NVF_NOFMA -fast $MNOFMA
+
+[tests-nvf-omp]
+help      = Tests, nvfortran, OpenMP offload to the GPU of compute capability $GPU_CC (run with OMP_TARGET_OFFLOAD=MANDATORY)
+template  = template-tests template-nvf template-release
+cflags    = -c -mp=gpu -gpu=$GPU_CC -Minfo=mp
+lflags    = -mp=gpu -gpu=$GPU_CC
 
 [tests-intel]
 help      = Tests, ifx, optimised (fortran-toolchains matrix: family intel)

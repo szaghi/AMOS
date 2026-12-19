@@ -5,7 +5,7 @@ description: Pure, device-callable piecewise Chebyshev Clenshaw evaluation and 4
 
 # Piecewise Clenshaw & Gauss-4 Cell-Average Kernels
 
-One-dimensional and similarity ODE, BVP, and linear-eigenmode reference solutions (compressible Blasius/Crocco-Busemann boundary layers, nonlinear visco-resistive Becker MHD shocks, tearing eigenmodes) are solved to $10^{-15}$ in `amos_vv` and compiled directly into `src/lib/` as immutable `real(R_P), parameter` piecewise Chebyshev tables (`!$acc declare copyin(...)`).
+One-dimensional and similarity ODE, BVP, and linear-eigenmode reference solutions (compressible Blasius/Crocco-Busemann boundary layers, nonlinear visco-resistive Becker MHD shocks, tearing eigenmodes) are solved to $10^{-15}$ in `amos_vv` and compiled directly into `src/lib/` as immutable `real(R_P), parameter` piecewise Chebyshev tables (`!$acc declare copyin(...)` and `!$omp declare target(...)`).
 
 This architecture (Decision `D2` of [`szaghi/AMOS#1`](https://github.com/szaghi/AMOS/issues/1)) eliminates runtime file I/O, mutable host/device buffers, and the $O(\Delta x^2)$ error floor of linear table interpolation that otherwise masks fourth- and fifth-order finite-difference/WENO schemes.
 

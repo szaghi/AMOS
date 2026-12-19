@@ -94,13 +94,18 @@ real(R_P), parameter :: EXP_SIN_COEFF(EXP_SIN_NCOEFF, EXP_SIN_NPANELS) = reshape
    -6.1774196509666728828e-17_R_P ], [EXP_SIN_NCOEFF, EXP_SIN_NPANELS])
 
 !$acc declare copyin(EXP_SIN_KNOTS, EXP_SIN_COEFF)
+!$omp declare target(EXP_SIN_KNOTS, EXP_SIN_COEFF)
 endmodule amos_test_device_table_mod
 
 program amos_test_device_core
-!< Verify OpenACC 3-D loop offload of POD `amos_params_t`, Clenshaw evaluation, and 64-pt Gauss-Legendre cell averages.
-use amos, only : I4P, R_P, AMOS_BL_M2P0_SUTH_ADI, amos_params_t, amos_default_params, &
-                 amos_clenshaw_eval_d1_piecewise, amos_clenshaw_cell_avg_3d_oriented, &
-                 amos_ode_bl_state, amos_ode_mhd_state
+!< Verify OpenACC and OpenMP-target 3-D loop offload of POD `amos_params_t`, Clenshaw evaluation, and Gauss-4 cell averages.
+use amos, only : I4P, R_P, AMOS_BL_M2P0_SUTH_ADI, AMOS_CAVITY_COIL_HOLLOW_TORUS, AMOS_PIC_COLD_WHISTLER, &
+                 amos_params_t, amos_default_params, amos_clenshaw_eval_d1_piecewise, &
+                 amos_clenshaw_cell_avg_3d_oriented, amos_em_pec_cavity_coil_cell_avg, &
+                 amos_ode_bl_state, amos_ode_mhd_state, amos_pic_whistler_cell_avg
+#ifdef _OPENMP
+use omp_lib, only : omp_get_num_devices, omp_is_initial_device
+#endif
 use amos_test_device_table_mod, only : EXP_SIN_NPANELS, EXP_SIN_NCOEFF, EXP_SIN_KNOTS, EXP_SIN_COEFF
 implicit none
 
@@ -111,8 +116,21 @@ real(R_P)               :: dx, dy, dz
 real(R_P)               :: val_cpu(NI, NJ, NK), dval_cpu(NI, NJ, NK), avg_cpu(NI, NJ, NK)
 real(R_P)               :: val_gpu(NI, NJ, NK), dval_gpu(NI, NJ, NK), avg_gpu(NI, NJ, NK)
 real(R_P)               :: loc_a_cpu(5, NI), loc_a_gpu(5, NI), loc_b_cpu(9, NI), loc_b_gpu(9, NI)
-real(R_P)               :: xc, yc, zc, xi, v_loc, dv_loc, max_diff, tol_host_dev
+real(R_P)               :: em_cpu(6, NI), em_gpu(6, NI), wh_cpu(6, NI), wh_gpu(6, NI)
+real(R_P)               :: xc, yc, zc, xi, v_loc, dv_loc, max_diff, tol_host_dev, tol_trans_dev
 integer(I4P)            :: i, j, k
+
+#ifdef _OPENMP
+block
+   logical :: on_host
+   on_host = .true.
+   !$omp target map(from:on_host)
+   on_host = omp_is_initial_device()
+   !$omp end target
+   print '(A,I0,A,L1)', 'OpenMP build: devices ', omp_get_num_devices(), ', target region on the device: ', .not.on_host
+   if (omp_get_num_devices() > 0 .and. on_host) error stop 'OpenMP target region ran on host instead of device'
+endblock
+#endif
 
 params     = amos_default_params()
 params%amp = 1.25_R_P
@@ -142,6 +160,8 @@ enddo
 
 !$acc parallel loop gang vector collapse(3) copyin(params, dx, dy, dz) copyout(val_gpu, dval_gpu, avg_gpu) &
 !$acc& private(xc, yc, zc, xi, v_loc, dv_loc)
+!$omp target teams distribute parallel do collapse(3) map(to:params, dx, dy, dz) &
+!$omp& map(from:val_gpu, dval_gpu, avg_gpu) private(xc, yc, zc, xi, v_loc, dv_loc)
 do k = 1_I4P, NK
    do j = 1_I4P, NJ
       do i = 1_I4P, NI
@@ -161,6 +181,7 @@ do k = 1_I4P, NK
       enddo
    enddo
 enddo
+!$omp end target teams distribute parallel do
 !$acc end parallel loop
 
 max_diff = max(maxval(abs(val_gpu - val_cpu)), maxval(abs(dval_gpu - dval_cpu)), maxval(abs(avg_gpu - avg_cpu)))
@@ -170,34 +191,42 @@ tol_host_dev = 0.0_R_P
 #else
 tol_host_dev = 16.0_R_P * epsilon(1.0_R_P)
 #endif
+tol_trans_dev = 32.0_R_P * epsilon(1.0_R_P)
 
-if (max_diff > tol_host_dev) error stop 'CPU vs GPU OpenACC Clenshaw/Gauss-4 parity failed'
+if (max_diff > tol_host_dev) error stop 'CPU vs GPU OpenACC/OpenMP Clenshaw/Gauss-4 parity failed'
 
-! Regression check for nvfortran 26.9 OpenACC LTO: two distinct `!$acc routine seq` procedures in one translation
-! unit each declaring a local `type(amos_params_t)` initialized via `amos_default_params()`.
+! Regression check for nvfortran 26.9 OpenACC LTO & OpenMP target offload: distinct device routines in one
+! translation unit each declaring a local `type(amos_params_t)` initialized via `amos_default_params()`.
 do i = 1_I4P, NI
    call device_local_params_a(i, loc_a_cpu(:, i))
    call device_local_params_b(i, loc_b_cpu(:, i))
+   call device_em_pic_cell_avg(i, em_cpu(:, i), wh_cpu(:, i))
 enddo
-!$acc parallel loop gang vector copyout(loc_a_gpu, loc_b_gpu)
+!$acc parallel loop gang vector copyout(loc_a_gpu, loc_b_gpu, em_gpu, wh_gpu)
+!$omp target teams distribute parallel do map(from:loc_a_gpu, loc_b_gpu, em_gpu, wh_gpu)
 do i = 1_I4P, NI
    call device_local_params_a(i, loc_a_gpu(:, i))
    call device_local_params_b(i, loc_b_gpu(:, i))
+   call device_em_pic_cell_avg(i, em_gpu(:, i), wh_gpu(:, i))
 enddo
+!$omp end target teams distribute parallel do
 !$acc end parallel loop
 
 max_diff = max(maxval(abs(loc_a_gpu - loc_a_cpu)), maxval(abs(loc_b_gpu - loc_b_cpu)))
-if (max_diff > tol_host_dev) error stop 'CPU vs GPU local amos_params_t in multiple acc routines failed'
+if (max_diff > tol_host_dev) error stop 'CPU vs GPU local amos_params_t in multiple device routines failed'
+max_diff = max(maxval(abs(em_gpu - em_cpu)), maxval(abs(wh_gpu - wh_cpu)))
+if (max_diff > tol_trans_dev) error stop 'CPU vs GPU EM/PIC 3-D Gauss-4 cell-average parity failed'
 
 print '(A)', 'amos_test_device_core: ok'
 
 contains
    pure subroutine device_local_params_a(idx, q5)
-   !< First `!$acc routine seq` with a local `type(amos_params_t)` variable.
+   !< First device routine with a local `type(amos_params_t)` variable.
    integer(I4P), intent(in)  :: idx
    real(R_P),    intent(out) :: q5(5)
    type(amos_params_t)       :: p_loc
    !$acc routine seq
+   !$omp declare target
 
    p_loc         = amos_default_params()
    p_loc%mode_id = AMOS_BL_M2P0_SUTH_ADI
@@ -205,14 +234,36 @@ contains
    endsubroutine device_local_params_a
 
    pure subroutine device_local_params_b(idx, q9)
-   !< Second `!$acc routine seq` in the same file with a local `type(amos_params_t)` variable.
+   !< Second device routine in the same file with a local `type(amos_params_t)` variable.
    integer(I4P), intent(in)  :: idx
    real(R_P),    intent(out) :: q9(9)
    type(amos_params_t)       :: p_loc
    !$acc routine seq
+   !$omp declare target
 
    p_loc         = amos_default_params()
    p_loc%mode_id = 1_I4P + mod(idx - 1_I4P, 3_I4P)
    call amos_ode_mhd_state(-3.0_R_P + 0.5_R_P * real(idx, R_P), 0.0_R_P, 0.0_R_P, 0.0_R_P, p_loc, q9)
    endsubroutine device_local_params_b
+
+   pure subroutine device_em_pic_cell_avg(idx, q_em, q_wh)
+   !< Device routine exercising 64-point 3-D Gauss-Legendre cell averages in `amos_em_exact` and `amos_pic_cold`.
+   integer(I4P), intent(in)  :: idx
+   real(R_P),    intent(out) :: q_em(6), q_wh(6)
+   type(amos_params_t)       :: p_em, p_wh
+   real(R_P)                 :: xc
+   !$acc routine seq
+   !$omp declare target
+
+   xc = 0.15_R_P + 0.05_R_P * real(idx, R_P)
+   p_em         = amos_default_params()
+   p_em%mode_id = AMOS_CAVITY_COIL_HOLLOW_TORUS
+   p_em%cx      = 0.5_R_P ; p_em%cy = 0.5_R_P ; p_em%cz = 0.5_R_P
+   p_em%geom_a  = 0.24_R_P ; p_em%geom_b = 0.08_R_P
+   call amos_em_pec_cavity_coil_cell_avg(xc, 0.35_R_P, 0.45_R_P, 0.05_R_P, 0.05_R_P, 0.05_R_P, p_em, q_em)
+
+   p_wh         = amos_default_params()
+   p_wh%mode_id = AMOS_PIC_COLD_WHISTLER
+   call amos_pic_whistler_cell_avg(xc, 0.25_R_P, 0.35_R_P, 0.05_R_P, 0.05_R_P, 0.05_R_P, 0.1_R_P, p_wh, q_wh)
+   endsubroutine device_em_pic_cell_avg
 endprogram amos_test_device_core

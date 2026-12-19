@@ -583,6 +583,8 @@ def render_ode_bl_module() -> str:
         *per_mode_decls,
         "!$acc declare copyin(BL_VISC_LAW, BL_WALL_BC, BL_MACH, BL_PRANDTL, BL_FPP_WALL, BL_G_WALL, BL_GP_WALL)",
         "!$acc declare copyin(BL_KNOTS, BL_COEFF_U, BL_COEFF_G, BL_COEFF_V)",
+        "!$omp declare target(BL_VISC_LAW, BL_WALL_BC, BL_MACH, BL_PRANDTL, BL_FPP_WALL, BL_G_WALL, BL_GP_WALL)",
+        "!$omp declare target(BL_KNOTS, BL_COEFF_U, BL_COEFF_G, BL_COEFF_V)",
         "",
         "contains",
         "   pure function amos_ode_bl_find_mode(mach_inf, visc_law, wall_bc, prandtl) result(mode_id)",

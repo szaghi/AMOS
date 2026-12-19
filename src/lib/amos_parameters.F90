@@ -39,6 +39,7 @@ real(R_P), parameter :: AMOS_GL4_NODES(4) = [ &
 real(R_P), parameter :: AMOS_GL4_WEIGHTS(4) = [ &
     AMOS_GL4_W_OUTER,  AMOS_GL4_W_INNER, AMOS_GL4_W_INNER, AMOS_GL4_W_OUTER ] !< Ordered 4-pt weights on [-1, 1].
 !$acc declare copyin(AMOS_GL4_NODES, AMOS_GL4_WEIGHTS)
+!$omp declare target(AMOS_GL4_NODES, AMOS_GL4_WEIGHTS)
 
 ! conservative variable indices matching FLUME and RUTH
 integer(I4P), parameter :: AMOS_IQ_R   = 1_I4P !< Density rho.
