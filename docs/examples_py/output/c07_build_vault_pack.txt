@@ -1,0 +1,4 @@
+$ python c07_build_vault_pack.py
+amos audit-vault: ok external/blunt_body_demo (5.3 KB, 8 datasets, 4 physics checks, u_ref=1.20e-02)
+CLI exit 0 & size < 500 KB : True
+datasets & physics checks  : 8 datasets, 4 checks passed

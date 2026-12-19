@@ -1,0 +1,3 @@
+$ python c06_custom_mms_codegen.py
+CSE temporaries emitted & kind audit ok : True (12 temporaries)
+gfortran -Wall -Werror vs 50-digit mpmath: max_err < 1e-15 is True

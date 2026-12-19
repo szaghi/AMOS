@@ -23,4 +23,12 @@ Short, self-contained recipes answering concrete solver-integration, diagnostic,
 | [Diagnosing AMR Seam & Immersed-Boundary Order Collapse](/cookbook/amr-seams-and-zone-diagnosis) | Read zone-split `(bulk, amr_2to1_skin, ib_skin, bc_skin)` observed-order tables to pinpoint prolongation vs cut-cell ghost bugs |
 | [When AMOS Refuses: Seal & Audit Troubleshooting](/cookbook/when-amos-refuses) | Understand every `GateSealError` (`exit 2`) and `VaultAuditError` (`exit 1`) refusal message and fix the root cause without weakening gates |
 
+## Extending AMOS (Codegen, Vault Packs & Observables)
+
+| Recipe | Problem Solved |
+|---|---|
+| [Add a SymPy / Clenshaw Fortran Truth Kernel](/cookbook/add-codegen-kernel) | Emit `_R_P` CSE device-callable Fortran from SymPy, pass `audit_fortran_source`, and verify `<= 1e-15` parity against 50-digit `mpmath` |
+| [Ingest & Certify a `< 500 KB` Vault Pack](/cookbook/ingest-vault-pack) | Package reduced strict-FP64 (`track_times=False`) observables + SHA-256 + physics checks into `python/vault/` and pass `amos audit-vault` |
+| [Write a Custom Rank-Invariant AMR Observable](/cookbook/write-custom-observable) | Build a Neumaier-compensated, positive-norm extractor over `AdamSnapshot` + `SnapshotZoneMasks` with a mandatory 2-level AMR `--self-test` |
+
 Looking for the sequential 10-chapter walkthrough instead? Start at the [Tutorial](/tutorial/).

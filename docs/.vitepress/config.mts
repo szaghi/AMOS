@@ -108,6 +108,9 @@ export default withMermaid({
             { text: 'GPU Device Loops & Precision',     link: '/cookbook/device-loops-and-precision' },
             { text: 'AMR Seam & IB Order Diagnosis',    link: '/cookbook/amr-seams-and-zone-diagnosis' },
             { text: 'When AMOS Refuses (Exit Codes)',   link: '/cookbook/when-amos-refuses' },
+            { text: 'Add a SymPy / Clenshaw Kernel',    link: '/cookbook/add-codegen-kernel' },
+            { text: 'Ingest a < 500 KB Vault Pack',     link: '/cookbook/ingest-vault-pack' },
+            { text: 'Write a Custom AMR Observable',    link: '/cookbook/write-custom-observable' },
           ],
         },
         {

@@ -1,0 +1,3 @@
+$ python c08_custom_amr_observable.py
+2-level curved-IB AMR self-test order >= 1.8 : True (p_obs=2.20)
+1-rank vs scrambled 4-rank diff <= 1e-15     : True

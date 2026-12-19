@@ -49,7 +49,7 @@ Here is the complete catalog of refusals reproduced verbatim against the `amos` 
 <<< @/examples_py/output/c05_r6_vault.txt{text}
 
 - **Why it refuses:** `amos audit-vault` rejects any pack exceeding `max_size_kb` (`<= 500 KB`), mismatched `sha256_h5`, non-`float64` datasets (`float32` downcasts), `NaN`/`Inf` entries, or violated `[[physics_checks]]` (`energy_balance`, `drag_decomposition`, `rankine_hugoniot_stagnation`).
-- **Legitimate fix:** Store strict `np.float64` reduced observables, verify every conservation check in Python before writing `data.h5`, and recompute `hashlib.sha256(h5_path.read_bytes()).hexdigest()` into `manifest.toml` (see [Ingest & Certify a `< 500 KB` Vault Pack](/cookbook/)).
+- **Legitimate fix:** Store strict `np.float64` reduced observables, verify every conservation check in Python before writing `data.h5`, and recompute `hashlib.sha256(h5_path.read_bytes()).hexdigest()` into `manifest.toml` (see [Ingest & Certify a `< 500 KB` Vault Pack](/cookbook/ingest-vault-pack)).
 
 <details><summary>The fixture generator script (<code>docs/examples_py/src/c05_refusal_catalog.py</code>)</summary>
 
