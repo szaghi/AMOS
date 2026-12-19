@@ -22,11 +22,12 @@ AMOS holds **two strictly separated halves** in one lockstep repository:
    `amr_2to1_skin`, `ib_skin`, `bc_skin`), self-tested quantitative observable operators, and the `Comparator`-sealed
    `V0–V3` `amos verify` gate engine.
 
-## The plan lives in GitHub issue #1, not in the repository
+## The plans live in GitHub issues #1 and #2, not in the repository
 
-`szaghi/AMOS#1` is the only copy of the roadmap: steps, decisions `D1–D9`, standing gates, and status table. Update it
-with the `plan-issue` skill (`~/.claude/skills/plan-issue/scripts/plan-issue`). Read `szaghi/AMOS#1` (`gh api
-repos/szaghi/AMOS/issues/1 --jq .body`) before implementing any step.
+`szaghi/AMOS#1` (core Fortran/Python library, vault, and `Comparator` harness, closed at `v0.4.0`) and
+`szaghi/AMOS#2` (10-chapter Tutorial, 9-recipe Cookbook, and zero-drift example pipelines) are the only copies of the
+roadmaps. Update them with the `plan-issue` skill (`~/.claude/skills/plan-issue/scripts/plan-issue`). Read
+`szaghi/AMOS#1` / `szaghi/AMOS#2` (`gh api repos/szaghi/AMOS/issues/<N> --jq .body`) before implementing any step.
 
 Key architectural invariants locked in §3 Decisions of `#1`:
 
@@ -68,7 +69,17 @@ Follow `~/.claude/skills/python-conventions/SKILL.md` (always invoke tools throu
 
 ```bash
 make -C python dev       # create python/.venv and install editable .[dev]
-make -C python test      # pytest with coverage
+make -C python test      # pytest with coverage (also gates docs/examples_py/ and check_docs_links)
 make -C python lint      # ruff check + ruff format --check (read-only)
 make -C python fmt       # ruff auto-fix + format
+```
+
+### Zero-Drift Documentation, Examples & Figures (`docs/`)
+
+```bash
+bash scripts/docs_examples.sh --check                                        # compiled Fortran examples (docs/examples/)
+python/.venv/bin/python python/scripts/make_py_examples.py --check           # executed Python/CLI examples (docs/examples_py/)
+python/.venv/bin/python python/scripts/make_doc_figures.py --check           # verification catalog figures
+python/.venv/bin/python python/scripts/make_tutorial_figures.py --check      # tutorial/cookbook figures + WebM/MP4 casts
+fobis rule --ex makedoc && python/.venv/bin/python python/scripts/check_docs_links.py
 ```

@@ -11,17 +11,20 @@ hero:
     alt: "AMOS (Analytical, Manufactured and Orthogonal Solutions), a bowed sumi wall judged against a taut plumb line and conical sagefuri bob in Hisui jade"
   actions:
     - theme: brand
+      text: Tutorial
+      link: /tutorial/
+    - theme: alt
+      text: Cookbook
+      link: /cookbook/
+    - theme: alt
       text: Quick start
       link: /guide/quickstart
     - theme: alt
-      text: Guide
-      link: /guide/
+      text: Verification
+      link: /verification/
     - theme: alt
       text: API
       link: /api/
-    - theme: alt
-      text: Roadmap (#1)
-      link: https://github.com/szaghi/AMOS/issues/1
     - theme: alt
       text: View on GitHub
       link: https://github.com/szaghi/AMOS
@@ -34,8 +37,8 @@ features:
       height: 44
     title: Fortran Truth on CPU and GPU
     details: "Zero-dependency, pure, acc routine seq and omp declare target kernels compiled directly into your solver loops, with no runtime file I/O or mutable device state."
-    link: /guide/
-    linkText: Overview
+    link: /tutorial/07-gpu-openacc-precision
+    linkText: GPU & precision chapter
   - icon:
       light: /icons/clenshaw.svg
       dark: /icons/clenshaw-dark.svg
@@ -43,8 +46,8 @@ features:
       height: 44
     title: Piecewise Clenshaw and Gauss-4
     details: "1-D ODE, BVP and Chebyshev stability truths projected to compile-time Clenshaw coefficients, evaluated to 10^-14 pointwise or as 8th-order cell averages."
-    link: /guide/quickstart
-    linkText: Quick start
+    link: /tutorial/01-plumb-line
+    linkText: Chapter 1
   - icon:
       light: /icons/levelset-mms.svg
       dark: /icons/levelset-mms-dark.svg
@@ -52,8 +55,8 @@ features:
       height: 44
     title: Curved Level-Set MMS
     details: "Symbolic manufactured solutions whose fields satisfy homogeneous no-slip, isothermal and adiabatic conditions identically on curved immersed surfaces phi(x) = 0."
-    link: /guide/
-    linkText: Architecture
+    link: /tutorial/03-sharp-ib-wakes
+    linkText: Curved IB & wakes
   - icon:
       light: /icons/spectral.svg
       dark: /icons/spectral-dark.svg
@@ -61,8 +64,8 @@ features:
       height: 44
     title: Orthogonal Spectral Companions
     details: "Strict-FP64 pseudo-spectral 3-D visco-resistive MHD and 1D3V continuum Vlasov-Maxwell micro-solvers generating independent converged reference budgets."
-    link: /guide/
-    linkText: Python Truth
+    link: /tutorial/09-orthogonal-companions-vault
+    linkText: Companions & vault
   - icon:
       light: /icons/vault.svg
       dark: /icons/vault-dark.svg
@@ -70,8 +73,8 @@ features:
       height: 44
     title: Physics-Audited Reference Vault
     details: "Compact HDF5 + TOML external DNS and experimental packs gated at ingestion by automated equation-of-state, Rankine-Hugoniot and integral checks."
-    link: /guide/
-    linkText: Vault contract
+    link: /cookbook/ingest-vault-pack
+    linkText: Vault pack recipe
   - icon:
       light: /icons/comparator.svg
       dark: /icons/comparator-dark.svg
@@ -79,8 +82,8 @@ features:
       height: 44
     title: Comparator-Sealed V0-V3 Gates
     details: "Self-tested AMR topological zone observables and a four-tier gate runner enforcing frozen specifications, zero skipped checks and provenance certificates."
-    link: /guide/contributing
-    linkText: Contributing
+    link: /tutorial/10-comparator-gates-certificates
+    linkText: Comparator gates
 ---
 
 <script setup>

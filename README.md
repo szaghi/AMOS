@@ -27,21 +27,21 @@
 <div>
 <table>
 <tr>
-<td><b>🎯 Fortran Truth on CPU and GPU</b><br><sub>Zero-dependency, <code>pure</code>, <code>!$acc routine seq</code> and <code>!$omp declare target</code> kernels compiled directly into solver loops, with no runtime file I/O or mutable device state. <a href="https://szaghi.github.io/AMOS/guide/">Overview</a></sub></td>
-<td><b>📐 Piecewise Clenshaw and Gauss-4</b><br><sub>1-D ODE, BVP and Chebyshev stability truths projected to compile-time Clenshaw coefficients, evaluated to 10⁻¹⁴ pointwise or as 8th-order cell averages. <a href="https://szaghi.github.io/AMOS/guide/quickstart">Quick start</a></sub></td>
+<td><b>🎯 Fortran Truth on CPU and GPU</b><br><sub>Zero-dependency, <code>pure</code>, <code>!$acc routine seq</code> and <code>!$omp declare target</code> kernels compiled directly into solver loops, with no runtime file I/O or mutable device state. <a href="https://szaghi.github.io/AMOS/tutorial/07-gpu-openacc-precision">GPU &amp; precision</a></sub></td>
+<td><b>📐 Piecewise Clenshaw and Gauss-4</b><br><sub>1-D ODE, BVP and Chebyshev stability truths projected to compile-time Clenshaw coefficients, evaluated to 10⁻¹⁴ pointwise or as 8th-order cell averages. <a href="https://szaghi.github.io/AMOS/tutorial/01-plumb-line">Tutorial Ch. 1</a></sub></td>
 </tr>
 <tr>
-<td><b>🪨 Curved Level-Set MMS</b><br><sub>Symbolic manufactured solutions whose fields satisfy homogeneous no-slip, isothermal and adiabatic conditions identically on curved immersed surfaces <code>phi(x) = 0</code>. <a href="https://szaghi.github.io/AMOS/guide/">Architecture</a></sub></td>
-<td><b>🌊 Orthogonal Spectral Companions</b><br><sub>Strict-FP64 pseudo-spectral 3-D visco-resistive MHD and 1D3V continuum Vlasov–Maxwell micro-solvers generating independent converged reference budgets. <a href="https://szaghi.github.io/AMOS/guide/">Python Truth</a></sub></td>
+<td><b>🪨 Curved Level-Set MMS</b><br><sub>Symbolic manufactured solutions whose fields satisfy homogeneous no-slip, isothermal and adiabatic conditions identically on curved immersed surfaces <code>phi(x) = 0</code>. <a href="https://szaghi.github.io/AMOS/tutorial/03-sharp-ib-wakes">Curved IB &amp; wakes</a></sub></td>
+<td><b>🌊 Orthogonal Spectral Companions</b><br><sub>Strict-FP64 pseudo-spectral 3-D visco-resistive MHD and 1D3V continuum Vlasov–Maxwell micro-solvers generating independent converged reference budgets. <a href="https://szaghi.github.io/AMOS/tutorial/09-orthogonal-companions-vault">Companions &amp; vault</a></sub></td>
 </tr>
 <tr>
-<td><b>📜 Physics-Audited Reference Vault</b><br><sub>Compact HDF5 + TOML external DNS and experimental packs gated at ingestion by automated equation-of-state, Rankine–Hugoniot and integral checks. <a href="https://szaghi.github.io/AMOS/guide/">Vault contract</a></sub></td>
-<td><b>🔒 Comparator-Sealed V0–V3 Gates</b><br><sub>Self-tested AMR topological zone observables and a four-tier gate runner enforcing frozen specifications, zero skipped checks and provenance certificates. <a href="https://github.com/szaghi/AMOS/issues/1">Roadmap (#1)</a></sub></td>
+<td><b>📜 Physics-Audited Reference Vault</b><br><sub>Compact HDF5 + TOML external DNS and experimental packs gated at ingestion by automated equation-of-state, Rankine–Hugoniot and integral checks. <a href="https://szaghi.github.io/AMOS/cookbook/ingest-vault-pack">Cookbook</a></sub></td>
+<td><b>🔒 Comparator-Sealed V0–V3 Gates</b><br><sub>Self-tested AMR topological zone observables and a four-tier gate runner enforcing frozen specifications, zero skipped checks and provenance certificates. <a href="https://szaghi.github.io/AMOS/tutorial/10-comparator-gates-certificates">Comparator gates</a></sub></td>
 </tr>
 </table>
 </div>
 
-**[Full documentation](https://szaghi.github.io/AMOS/)**: [guide](https://szaghi.github.io/AMOS/guide/) · [installation](https://szaghi.github.io/AMOS/guide/installation) · [quick start](https://szaghi.github.io/AMOS/guide/quickstart) · [API](https://szaghi.github.io/AMOS/api/) · [roadmap (#1)](https://github.com/szaghi/AMOS/issues/1)
+**[Full documentation](https://szaghi.github.io/AMOS/)**: [tutorial](https://szaghi.github.io/AMOS/tutorial/) · [cookbook](https://szaghi.github.io/AMOS/cookbook/) · [guide](https://szaghi.github.io/AMOS/guide/) · [verification](https://szaghi.github.io/AMOS/verification/) · [API](https://szaghi.github.io/AMOS/api/)
 
 </div>
 
